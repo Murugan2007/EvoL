@@ -19,11 +19,11 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
-const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_self_service.sql"];
+const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_admin_learner_edit.sql"];
 for (const f of files) await db.exec(read(f));
 await db.exec(read("0006_home_cms_enrol.sql")); // must be safe to run twice
 await db.exec(read("0007_courses.sql"));
-await db.exec(read("0008_self_service.sql")); // re-runnable
+await db.exec(read("0008_admin_learner_edit.sql")); // re-runnable
 
 let pass = 0, fail = 0;
 const as = async (uid, role, q) => {
@@ -46,37 +46,7 @@ const reg1 = (await db.query(`select id, admin_enrolled from public.registration
 check("admin-enrolled registration is flagged", reg1.admin_enrolled === true);
 check("paid registration is not flagged", (await db.query(`select admin_enrolled from public.registrations where user_id='${L2}'`)).rows[0].admin_enrolled === false);
 
-let r = await as(L1, "authenticated", `select public.mark_my_attendance('${C1}', true)`);
-check("founding learner marks a past class", r.ok, r.err);
-r = await as(L1, "authenticated", `select attended, self_marked from public.attendance`);
-check("it is recorded as self-marked", r.res.rows.length === 1 && r.res.rows[0].self_marked === true);
-r = await as(L1, "authenticated", `select public.mark_my_attendance('${C2}', true)`);
-check("cannot mark a future class", !r.ok);
-r = await as(L2, "authenticated", `select public.mark_my_attendance('${C1}', true)`);
-check("paid learner cannot self-mark", !r.ok);
-r = await as(null, "anon", `select public.mark_my_attendance('${C1}', true)`);
-check("anon cannot self-mark", !r.ok);
-r = await as(L1, "authenticated", `select public.mark_my_attendance('${C1}', false)`);
-r = await as(L1, "authenticated", `select * from public.attendance`);
-check("learner can undo their own tick", r.res.rows.length === 0);
-await db.exec(`insert into public.attendance (class_id,registration_id,attended,self_marked) values ('${C1}','${reg1.id}',true,false)`);
-await as(L1, "authenticated", `select public.mark_my_attendance('${C1}', false)`);
-r = await as(L1, "authenticated", `select * from public.attendance`);
-check("cannot undo an admin tick", r.res.rows.length === 1);
-r = await as(L1, "authenticated", `insert into public.attendance (class_id,registration_id) values ('${C2}','${reg1.id}')`);
-check("direct attendance writes still blocked", !r.ok || r.res.affectedRows === 0);
-
-r = await as(L1, "authenticated", `select public.update_my_registration('${reg1.id}','Asha Raman','98765 43210','RIT Chennai')`);
-check("learner edits own details", r.ok, r.err);
-r = await as(L1, "authenticated", `select full_name, phone, college, status, code from public.registrations where id='${reg1.id}'`);
-check("details saved, status and code untouched", r.res.rows[0].full_name === "Asha Raman" && r.res.rows[0].college === "RIT Chennai" && r.res.rows[0].status === "approved" && /^EV/.test(r.res.rows[0].code));
-r = await as(L2, "authenticated", `select public.update_my_registration('${reg1.id}','Hacker','9999999999',null)`);
-check("cannot edit someone else's registration", !r.ok);
-r = await as(L1, "authenticated", `select public.update_my_registration('${reg1.id}','A','1',null)`);
-check("bad name/phone rejected", !r.ok);
-r = await as(L1, "authenticated", `update public.registrations set status='pending' where id='${reg1.id}'`);
-check("status still not directly editable", !r.ok || r.res.affectedRows === 0);
-
+let r;
 r = await as(ADMIN, "authenticated", `select public.admin_update_registration('${reg1.id}','Asha R','90000 00000','')`);
 check("admin edits a learner's details", r.ok, r.err);
 r = await as(L1, "authenticated", `select public.admin_update_registration('${reg1.id}','Me','9000000000',null)`);

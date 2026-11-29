@@ -13,7 +13,7 @@ export default async function EditLearner({ params, searchParams }: { params: Pr
   const [{ data: batch }, { data: classes }, { data: att }] = await Promise.all([
     supabase.from("batches").select("course_title,name").eq("id", reg.batch_id).maybeSingle(),
     supabase.from("classes").select("id,day_no,title,starts_at").eq("batch_id", reg.batch_id).order("day_no"),
-    supabase.from("attendance").select("class_id,attended,self_marked").eq("registration_id", id),
+    supabase.from("attendance").select("class_id,attended").eq("registration_id", id),
   ]);
   const mine = new Map((att ?? []).map((a) => [a.class_id, a]));
   const present = [...mine.values()].filter((a) => a.attended).length;
@@ -49,7 +49,6 @@ export default async function EditLearner({ params, searchParams }: { params: Pr
                 <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-tint">
                   <input type="checkbox" name="present" value={c.id} defaultChecked={!!a?.attended} className="h-4 w-4 accent-[#d91f26]" />
                   <span className="text-sm"><b>Day {c.day_no}</b> · {c.title}</span>
-                  {a?.attended && a.self_marked && <span className="chip bg-amber-100 text-amber-800">self-marked</span>}
                 </label>
               </li>
             );

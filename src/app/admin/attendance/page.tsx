@@ -14,8 +14,7 @@ export default async function AttendanceAdmin({ searchParams }: { searchParams: 
   const { data: learners } = batch
     ? await supabase.from("registrations").select("id,code,full_name").eq("batch_id", batch.id).eq("status", "approved").order("code")
     : { data: [] };
-  const { data: att } = current ? await supabase.from("attendance").select("registration_id,attended,self_marked").eq("class_id", current.id) : { data: [] };
-  const selfMarked = new Set((att ?? []).filter((a) => a.attended && a.self_marked).map((a) => a.registration_id));
+  const { data: att } = current ? await supabase.from("attendance").select("registration_id,attended").eq("class_id", current.id) : { data: [] };
   const here = new Set((att ?? []).filter((a) => a.attended).map((a) => a.registration_id));
 
   return (
@@ -42,7 +41,6 @@ export default async function AttendanceAdmin({ searchParams }: { searchParams: 
 
           <form action={saveAttendance} className="card space-y-3">
             <p className="font-semibold">Or tick manually ({here.size}/{learners?.length ?? 0} present)</p>
-            {selfMarked.size > 0 && <p className="text-sm text-muted">{selfMarked.size} learner(s) marked themselves present. Saving confirms them; untick anyone who wasn’t there.</p>}
             <input type="hidden" name="class_id" value={current.id} />
             <ul className="grid gap-1 sm:grid-cols-2">
               {(learners ?? []).map((l) => (
@@ -50,7 +48,7 @@ export default async function AttendanceAdmin({ searchParams }: { searchParams: 
                   <input type="hidden" name="all" value={l.id} />
                   <label className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-tint">
                     <input type="checkbox" name="present" value={l.id} defaultChecked={here.has(l.id)} className="h-4 w-4 accent-[#d91f26]" />
-                    <span className="font-mono text-sm font-bold text-evol">{l.code}</span><span className="text-sm">{l.full_name}</span>{selfMarked.has(l.id) && <span className="chip bg-amber-100 text-amber-800">self-marked</span>}
+                    <span className="font-mono text-sm font-bold text-evol">{l.code}</span><span className="text-sm">{l.full_name}</span>
                   </label>
                 </li>
               ))}

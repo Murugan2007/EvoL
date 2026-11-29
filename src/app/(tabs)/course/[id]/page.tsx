@@ -3,13 +3,12 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { markMyAttendance, resubmitRegistration, submitProject, updateMyDetails } from "@/app/actions";
+import { resubmitRegistration, submitProject } from "@/app/actions";
 import { siteAssetUrl } from "@/components/HomeBlocks";
 import { CATEGORY_EMOJI } from "@/components/CourseCard";
 
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string }> }) {
+export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const [profile, { data: batch }] = await Promise.all([
@@ -35,7 +34,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const [{ data: classes }, { data: attendance }, { data: submission }, { data: cert }] = approved
     ? await Promise.all([
         supabase.from("classes").select("id,day_no,title,starts_at,join_link").eq("batch_id", batch!.id).order("day_no"),
-        supabase.from("attendance").select("class_id,attended,self_marked").eq("registration_id", reg!.id),
+        supabase.from("attendance").select("class_id,attended").eq("registration_id", reg!.id),
         supabase.from("submissions").select("link,status,note").eq("registration_id", reg!.id).maybeSingle(),
         supabase.from("certificates").select("cert_id,revoked").eq("registration_id", reg!.id).maybeSingle(),
       ])
@@ -156,48 +155,18 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
               </div>
               <ul className="space-y-2">
                 {(classes ?? []).length === 0 && <li className="card text-sm text-muted">Schedule will appear here soon.</li>}
-                {(classes ?? []).map((c) => {
-                  const mine = (attendance ?? []).find((a) => a.class_id === c.id && a.attended);
-                  const started = !c.starts_at || new Date(c.starts_at).getTime() <= now;
-                  return (
-                  <li key={c.id} className="rounded-2xl border border-line bg-white p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold text-evol">Day {c.day_no}{mine && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">✓ Attended{mine.self_marked ? " · by you" : ""}</span>}</p>
-                        <p className="font-medium leading-tight">{c.title}</p>
-                        {c.starts_at && <p className="text-xs text-muted">{new Date(c.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>}
-                      </div>
-                      {c.join_link && <a href={c.join_link} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Join</a>}
+                {(classes ?? []).map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-white p-3">
+                    <div>
+                      <p className="text-xs font-semibold text-evol">Day {c.day_no}{(attendance ?? []).some((a) => a.class_id === c.id && a.attended) && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-800">✓ Attended</span>}</p>
+                      <p className="font-medium leading-tight">{c.title}</p>
+                      {c.starts_at && <p className="text-xs text-muted">{new Date(c.starts_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" })}</p>}
                     </div>
-                    {reg?.admin_enrolled && started && (!mine || mine.self_marked) && (
-                      <form action={markMyAttendance} className="mt-2">
-                        <input type="hidden" name="class_id" value={c.id} />
-                        <input type="hidden" name="batch" value={batch!.id} />
-                        <input type="hidden" name="attended" value={mine ? "0" : "1"} />
-                        <button className="text-sm font-semibold text-evol">{mine ? "Undo — I didn’t attend" : "I attended this class"}</button>
-                      </form>
-                    )}
+                    {c.join_link && <a href={c.join_link} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Join</a>}
                   </li>
-                  );
-                })}
+                ))}
               </ul>
             </div>
-
-            <form id="details" action={updateMyDetails} className="card scroll-mt-4 space-y-2">
-              <h3 className="font-bold">Your details</h3>
-              {sp.saved && <p className="rounded-lg bg-green-50 p-2 text-sm font-medium text-green-800">Saved.</p>}
-              {sp.error && <p className="rounded-lg bg-red-50 p-2 text-sm font-medium text-evol" role="alert">{sp.error}</p>}
-              {reg.phone === "0000000000" && <p className="text-sm text-muted">Add your phone number so we can reach you about classes.</p>}
-              <input type="hidden" name="registration_id" value={reg.id} />
-              <input type="hidden" name="batch" value={batch!.id} />
-              <label className="block text-xs font-semibold text-muted">Full name (as it should appear on your certificate)
-                <input className="input mt-1" name="full_name" required minLength={2} maxLength={80} defaultValue={reg.full_name} /></label>
-              <label className="block text-xs font-semibold text-muted">Phone
-                <input className="input mt-1" name="phone" type="tel" required pattern="[0-9+ \\-]{10,15}" defaultValue={reg.phone === "0000000000" ? "" : reg.phone} /></label>
-              <label className="block text-xs font-semibold text-muted">College (optional)
-                <input className="input mt-1" name="college" maxLength={120} defaultValue={reg.college ?? ""} /></label>
-              <button className="btn btn-sm">Save details</button>
-            </form>
 
             <div id="project" className="card scroll-mt-4">
               <h3 className="font-bold">Mini project</h3>

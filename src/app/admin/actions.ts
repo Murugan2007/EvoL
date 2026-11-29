@@ -115,7 +115,7 @@ export async function saveAttendance(formData: FormData) {
   const classId = String(formData.get("class_id"));
   const all = formData.getAll("all").map(String);
   const present = new Set(formData.getAll("present").map(String));
-  const rows = all.map((rid) => ({ class_id: classId, registration_id: rid, attended: present.has(rid), self_marked: false }));
+  const rows = all.map((rid) => ({ class_id: classId, registration_id: rid, attended: present.has(rid) }));
   const { error } = await supabase.from("attendance").upsert(rows, { onConflict: "class_id,registration_id" });
   revalidatePath("/admin/attendance");
   back(`/admin/attendance?class=${classId}`, error?.message);
@@ -130,7 +130,7 @@ export async function importAttendance(formData: FormData) {
   const codes = [...new Set(text.match(/\bEV[A-HJ-NP-Z2-9]{4}\b/g) ?? [])];
   if (codes.length === 0) back(`/admin/attendance?class=${classId}`, "No learner codes (like EV7K3Q) found in that text.");
   const { data: regs } = await supabase.from("registrations").select("id,code").in("code", codes).eq("status", "approved");
-  const rows = (regs ?? []).map((r) => ({ class_id: classId, registration_id: r.id, attended: true, self_marked: false }));
+  const rows = (regs ?? []).map((r) => ({ class_id: classId, registration_id: r.id, attended: true }));
   const { error } = rows.length ? await supabase.from("attendance").upsert(rows, { onConflict: "class_id,registration_id" }) : { error: null };
   revalidatePath("/admin/attendance");
   back(`/admin/attendance?class=${classId}&done=${rows.length}of${codes.length}`, error?.message);
@@ -233,7 +233,7 @@ export async function adminSetLearnerAttendance(formData: FormData) {
   const id = String(formData.get("id"));
   const all = formData.getAll("all").map(String);
   const present = new Set(formData.getAll("present").map(String));
-  const rows = all.map((cid) => ({ class_id: cid, registration_id: id, attended: present.has(cid), self_marked: false }));
+  const rows = all.map((cid) => ({ class_id: cid, registration_id: id, attended: present.has(cid) }));
   const { error } = rows.length ? await supabase.from("attendance").upsert(rows, { onConflict: "class_id,registration_id" }) : { error: null };
   revalidatePath("/admin", "layout");
   redirect(`/admin/learners/${id}?${error ? `error=${encodeURIComponent(error.message)}` : "done=Attendance saved."}`);
