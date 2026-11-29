@@ -9,9 +9,9 @@ import { BannerRow, type Banner } from "@/components/HomeBlocks";
 export const metadata = { title: "Marketplace" };
 
 const banners = [
-  { t: "Built by students.", s: "Every maker is checked by Evol before they can sell.", href: "/become-a-maker", cta: "Sell yours", bg: "from-[#7a1519] to-[#d91f26]" },
-  { t: "Can’t find it?", s: "Describe it and makers will quote you a price.", href: "/request", cta: "Make a request", bg: "from-[#0a0406] to-[#7a1519]" },
-  { t: "Learn it. Build it.", s: "Join the ₹99 electronics & IoT batch.", href: "/", cta: "See the course", bg: "from-[#d91f26] to-[#ff6a4a]" },
+  { t: "Built by students.", s: "Every maker is checked by Evol before they can sell.", href: "/become-a-maker", cta: "Sell yours", icon: "chip", bg: "from-[#7a1519] to-[#d91f26]" },
+  { t: "Can’t find it?", s: "Describe it and makers will quote you a price.", href: "/request", cta: "Make a request", icon: "question", bg: "from-[#0a0406] to-[#7a1519]" },
+  { t: "Learn it. Build it.", s: "Join the ₹99 electronics & IoT batch.", href: "/", cta: "See the course", icon: "brain", bg: "from-[#d91f26] to-[#ff6a4a]" },
 ];
 
 export default async function MarketPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
@@ -46,7 +46,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
               <p className="text-[22px] font-extrabold leading-tight">{b.t}</p>
               <p className="mt-1 max-w-[80%] text-sm text-white/85">{b.s}</p>
               <span className="mt-3 inline-block rounded-full bg-white px-4 py-1.5 text-sm font-bold text-evol">{b.cta} ›</span>
-              <Icon name="chip" className="absolute -right-3 -top-3 h-28 w-28 text-white/15" />
+              <Icon name={b.icon} className="absolute -right-3 -top-3 h-28 w-28 text-white/15" />
             </Link>
           ))}
         </section>
