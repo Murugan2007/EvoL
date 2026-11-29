@@ -14,7 +14,8 @@ const topics = [
 ];
 const COLS = "id,name,course_title,description,category,banner_path,duration_label,price_inr,registration_open,is_published";
 
-export default async function LearnPage() {
+export default async function LearnPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
+  const { cat = "" } = await searchParams;
   const supabase = await createClient();
   const [profile, banners, customTiles, { data: batches }] = await Promise.all([
     getProfile(),
@@ -38,7 +39,9 @@ export default async function LearnPage() {
   const all = (batches ?? []) as CourseCardData[];
   // a hidden course the learner is already in should still be reachable
   const mine = all.filter((b) => statusOf.has(b.id));
-  const explore = all.filter((b) => !statusOf.has(b.id));
+  const exploreAll = all.filter((b) => !statusOf.has(b.id));
+  const cats = [...new Set(exploreAll.map((b) => b.category).filter(Boolean))] as string[];
+  const explore = cat ? exploreAll.filter((b) => b.category === cat) : exploreAll;
   const seatsLeft = new Map(
     await Promise.all(explore.map(async (b) => [b.id, (await supabase.rpc("seats_left", { p_batch_id: b.id })).data as number | null] as const)),
   );
@@ -96,6 +99,13 @@ export default async function LearnPage() {
 
         <div>
           <h2 className="mb-2.5 text-lg font-extrabold tracking-tight">{mine.length > 0 ? "Explore more courses" : "Courses"}</h2>
+          {cats.length > 1 && (
+            <div className="scroll-row mb-3 flex gap-2 overflow-x-auto">
+              {["", ...cats].map((k) => (
+                <Link key={k || "all"} href={k ? `/?cat=${encodeURIComponent(k)}` : "/"} replace scroll={false} className={`chip shrink-0 px-4 py-1.5 text-sm ${k === cat ? "bg-evol text-white" : "border border-line bg-white"}`}>{k || "All"}</Link>
+              ))}
+            </div>
+          )}
           <div className="space-y-3">
             {explore.map((c) => <CourseCard key={c.id} c={{ ...c, seats_left: seatsLeft.get(c.id) }} />)}
             {explore.length === 0 && (
