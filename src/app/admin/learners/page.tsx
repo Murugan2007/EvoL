@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { enrolLearners } from "../actions";
 
@@ -10,9 +11,11 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
   ]);
   const { data } = await supabase
     .from("registrations")
-    .select("id,code,full_name,phone,college,utr,decided_at")
+    .select("id,code,full_name,phone,college,utr,decided_at,batch_id")
     .eq("status", "approved")
     .order("decided_at", { ascending: true });
+
+  const courseName = new Map((batches ?? []).map((b) => [b.id, b.name]));
 
   return (
     <div className="space-y-4">
@@ -33,7 +36,7 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-line text-xs uppercase tracking-wider text-muted">
-            <tr><th className="p-3">Code</th><th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">College</th><th className="p-3">UTR</th></tr>
+            <tr><th className="p-3">Code</th><th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">College</th><th className="p-3">Course</th><th className="p-3"></th></tr>
           </thead>
           <tbody>
             {(data ?? []).map((r) => (
@@ -42,10 +45,11 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
                 <td className="p-3 font-medium">{r.full_name}</td>
                 <td className="p-3">{r.phone}</td>
                 <td className="p-3 text-muted">{r.college ?? "—"}</td>
-                <td className="p-3 font-mono text-xs">{r.utr}</td>
+                <td className="p-3 text-xs text-muted">{courseName.get(r.batch_id)}</td>
+                <td className="p-3"><Link href={`/admin/learners/${r.id}`} className="font-semibold text-evol">Edit ›</Link></td>
               </tr>
             ))}
-            {(data ?? []).length === 0 && <tr><td colSpan={5} className="p-4 text-muted">No approved learners yet.</td></tr>}
+            {(data ?? []).length === 0 && <tr><td colSpan={6} className="p-4 text-muted">No approved learners yet.</td></tr>}
           </tbody>
         </table>
       </div>

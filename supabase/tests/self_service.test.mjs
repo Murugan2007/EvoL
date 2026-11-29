@@ -77,5 +77,12 @@ check("bad name/phone rejected", !r.ok);
 r = await as(L1, "authenticated", `update public.registrations set status='pending' where id='${reg1.id}'`);
 check("status still not directly editable", !r.ok || r.res.affectedRows === 0);
 
+r = await as(ADMIN, "authenticated", `select public.admin_update_registration('${reg1.id}','Asha R','90000 00000','')`);
+check("admin edits a learner's details", r.ok, r.err);
+r = await as(L1, "authenticated", `select public.admin_update_registration('${reg1.id}','Me','9000000000',null)`);
+check("learner cannot use the admin edit", !r.ok);
+r = await as(ADMIN, "authenticated", `insert into public.attendance (class_id,registration_id,attended) values ('${C2}','${reg1.id}',true) on conflict (class_id,registration_id) do update set attended=true`);
+check("admin can set attendance for any class", r.ok, r.err);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

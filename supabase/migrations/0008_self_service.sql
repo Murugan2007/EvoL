@@ -85,3 +85,20 @@ end;
 $$;
 revoke all on function public.update_my_registration(uuid, text, text, text) from public, anon;
 grant execute on function public.update_my_registration(uuid, text, text, text) to authenticated;
+
+-- Admin edits any approved learner's details.
+create or replace function public.admin_update_registration(p_reg uuid, p_name text, p_phone text, p_college text)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare nm text := btrim(p_name); ph text := btrim(p_phone); col text := nullif(btrim(coalesce(p_college, '')), '');
+begin
+  if not public.is_admin() then raise exception 'not allowed'; end if;
+  if char_length(nm) not between 2 and 80 then raise exception 'name must be 2–80 characters'; end if;
+  if ph !~ '^[0-9+ -]{10,15}$' then raise exception 'enter a valid phone number'; end if;
+  if col is not null and char_length(col) > 120 then raise exception 'college name is too long'; end if;
+  update public.registrations set full_name = nm, phone = ph, college = col where id = p_reg;
+  if not found then raise exception 'registration not found'; end if;
+end;
+$$;
+revoke all on function public.admin_update_registration(uuid, text, text, text) from public, anon;
+grant execute on function public.admin_update_registration(uuid, text, text, text) to authenticated;

@@ -215,3 +215,26 @@ export async function forceIssueAll(formData: FormData) {
   revalidatePath("/admin", "layout");
   back("/admin/certificates", error?.message);
 }
+
+export async function adminUpdateLearner(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const id = String(formData.get("id"));
+  const { error } = await supabase.rpc("admin_update_registration", {
+    p_reg: id, p_name: String(formData.get("full_name") ?? ""), p_phone: String(formData.get("phone") ?? ""), p_college: String(formData.get("college") ?? ""),
+  });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/learners/${id}?${error ? `error=${encodeURIComponent(error.message)}` : "done=Details saved."}`);
+}
+
+export async function adminSetLearnerAttendance(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const id = String(formData.get("id"));
+  const all = formData.getAll("all").map(String);
+  const present = new Set(formData.getAll("present").map(String));
+  const rows = all.map((cid) => ({ class_id: cid, registration_id: id, attended: present.has(cid), self_marked: false }));
+  const { error } = rows.length ? await supabase.from("attendance").upsert(rows, { onConflict: "class_id,registration_id" }) : { error: null };
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/learners/${id}?${error ? `error=${encodeURIComponent(error.message)}` : "done=Attendance saved."}`);
+}
