@@ -29,3 +29,27 @@ export async function resubmitRegistration(formData: FormData) {
   const b = String(formData.get("batch") ?? "");
   redirect(/^[0-9a-f-]{36}$/i.test(b) ? `/register?batch=${b}` : "/register");
 }
+
+/** Founding-batch learners (added by Evol) tick or untick a class they attended. The database enforces who may do this. */
+export async function markMyAttendance(formData: FormData) {
+  const supabase = await createClient();
+  const classId = String(formData.get("class_id"));
+  const attended = String(formData.get("attended")) === "1";
+  const batch = String(formData.get("batch") ?? "");
+  const { error } = await supabase.rpc("mark_my_attendance", { p_class: classId, p_attended: attended });
+  revalidatePath("/", "layout");
+  if (error) redirect(`/course/${batch}?error=${encodeURIComponent(error.message)}#classes`);
+}
+
+export async function updateMyDetails(formData: FormData) {
+  const supabase = await createClient();
+  const batch = String(formData.get("batch") ?? "");
+  const { error } = await supabase.rpc("update_my_registration", {
+    p_reg: String(formData.get("registration_id")),
+    p_name: String(formData.get("full_name") ?? ""),
+    p_phone: String(formData.get("phone") ?? ""),
+    p_college: String(formData.get("college") ?? ""),
+  });
+  revalidatePath("/", "layout");
+  redirect(`/course/${batch}?${error ? `error=${encodeURIComponent(error.message)}` : "saved=1"}#details`);
+}
