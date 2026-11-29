@@ -32,6 +32,7 @@ export default async function AdminHome() {
     { href: "/admin/batches", title: "Batches & seats", sub: "Create a batch, set seats, price, dates, open/close registration", live: true },
     { href: "/admin/makers", title: "Makers", sub: "Approve or reject maker applications", live: true },
     { href: "/admin/products", title: "Products", sub: "Review products before they go live in the marketplace", live: true },
+    { href: "/admin/orders", title: "Orders", sub: "Marketplace orders: confirm, deliver or step in", live: true },
     { href: "/admin/learners", title: "Learners", sub: "Approved learners with their unique codes", live: true },
     { href: "/admin/classes", title: "Classes", sub: "Schedule days and join links", live: true },
     { href: "/admin/attendance", title: "Attendance", sub: "Paste the meeting report or tick learners; tracks the 50% rule", live: true },

@@ -58,3 +58,17 @@ body {
 @keyframes splash-pop { from { opacity: 0; transform: scale(.94); } 25% { opacity: 1; } to { opacity: 1; transform: scale(1); } }
 @keyframes splash-text { 0% { fill: #0d0d0d; } 45% { fill: #9a9a9e; } 100% { fill: #fff; } }
 @keyframes splash-l { 0% { fill: #1a0405; } 100% { fill: #8c1c1f; } }
+
+/* ── instant press feedback (see PendingForms) ── */
+button.is-pending { opacity: .65; pointer-events: none; position: relative; }
+button.is-pending::after {
+  content: ""; width: 14px; height: 14px; margin-left: 8px; display: inline-block; flex: none;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 9999px;
+  animation: evol-spin .7s linear infinite;
+}
+@keyframes evol-spin { to { transform: rotate(360deg); } }
+button, a { -webkit-tap-highlight-color: transparent; }
+.scroll-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.scroll-row::-webkit-scrollbar { display: none; }
+.skeleton { background: linear-gradient(90deg, #f3ecec 25%, #faf5f5 37%, #f3ecec 63%); background-size: 400% 100%; animation: evol-shimmer 1.3s ease infinite; }
+@keyframes evol-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }

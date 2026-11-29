@@ -64,6 +64,7 @@ export default async function MorePage() {
         <div className="overflow-hidden rounded-[22px] border border-line bg-white shadow-sm">
           {profile?.role === "admin" && <Row href="/admin" icon="admin" title="Admin menu" dark />}
           {profile && profile.role !== "learner" && <Row href="/maker" icon="tool" title="Maker studio" />}
+          <Row href="/orders" icon="bag" title="My orders" />
           <Row href="/profile#certificates" icon="award" title="My certificates" />
           <Row href="/verify" icon="shield" title="Verify a certificate" />
           <Row href="/request" icon="chat" title="My requests" />

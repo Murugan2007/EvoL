@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/outfit";
 import "./globals.css";
+import { Suspense } from "react";
 import { Splash } from "@/components/Splash";
+import { PendingForms } from "@/components/PendingForms";
+import { CartProvider } from "@/lib/cart";
 
 export const metadata: Metadata = {
   title: { default: "Evol — Make every possibility a reality", template: "%s · Evol" },
@@ -20,7 +23,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-dvh">
         <Splash />
-        {children}
+        <CartProvider>{children}</CartProvider>
+        <Suspense fallback={null}><PendingForms /></Suspense>
       </body>
     </html>
   );

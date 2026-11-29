@@ -83,7 +83,7 @@ export default async function LearnPage() {
           {approved ? (
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <a href={next?.join_link ?? "#classes"} {...(next?.join_link ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={tile}>Today&apos;s class<Icon name="play" className="h-5 w-5 self-end text-evol" /></a>
-              <div className={`${tile} opacity-70`}>Placement cheat sheet<span className="flex items-center justify-between text-[10px] font-medium text-muted">Soon<Icon name="doc" className="h-5 w-5 text-evol" /></span></div>
+              <Link href="/cheatsheet" className={tile}>Placement cheat sheet<span className="flex items-center justify-between text-[10px] font-medium text-muted">Open &amp; save PDF<Icon name="doc" className="h-5 w-5 text-evol" /></span></Link>
               <a href="#project" className={tile}>Mini project<Icon name="flag" className="h-5 w-5 self-end text-evol" /></a>
               <a href="#certificate" className={tile}>Certificate<Icon name="award" className="h-5 w-5 self-end text-evol" /></a>
             </div>

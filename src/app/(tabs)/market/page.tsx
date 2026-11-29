@@ -1,83 +1,99 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
-import { createClient } from "@/lib/supabase/server";
-import { CATEGORIES, CATEGORY_ICON, inr, productImageUrl } from "@/lib/shop";
+import { CartIcon } from "@/components/CartUi";
+import { ProductTile } from "@/components/ProductTile";
+import { CATEGORIES, CATEGORY_ICON } from "@/lib/shop";
+import { getLiveProducts } from "@/lib/products";
 
 export const metadata = { title: "Marketplace" };
 
+const banners = [
+  { t: "Built by students.", s: "Every maker is checked by Evol before they can sell.", href: "/become-a-maker", cta: "Sell yours", bg: "from-[#7a1519] to-[#d91f26]" },
+  { t: "Can’t find it?", s: "Describe it and makers will quote you a price.", href: "/request", cta: "Make a request", bg: "from-[#0a0406] to-[#7a1519]" },
+  { t: "Learn it. Build it.", s: "Join the ₹99 electronics & IoT batch.", href: "/", cta: "See the course", bg: "from-[#d91f26] to-[#ff6a4a]" },
+];
+
 export default async function MarketPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
-  const { q, c } = await searchParams;
-  const supabase = await createClient();
-  let query = supabase.from("products").select("id,title,price_inr,category,image_path,stock").eq("status", "live").order("created_at", { ascending: false }).limit(60);
-  if (c) query = query.eq("category", c);
-  if (q) query = query.ilike("title", `%${q.replace(/[%,]/g, " ").slice(0, 60)}%`);
-  const { data: products } = await query;
+  const { q = "", c = "" } = await searchParams;
+  const products = await getLiveProducts(q.slice(0, 60), CATEGORIES.includes(c as never) ? c : "");
+  const now = new Date().getTime();
+  const filtered = Boolean(q || c);
+  const fresh = filtered ? [] : products.slice(0, 8);
 
   return (
     <>
-      <header className="flex items-start justify-between gap-3 px-5 pt-6">
-        <div>
-          <h1 className="text-[28px] font-bold leading-none tracking-tight">Marketplace</h1>
-          <p className="mt-1.5 flex items-center gap-1 text-xs text-muted"><Icon name="shield" className="h-3.5 w-3.5 text-evol" />Payment held until it reaches you</p>
+      <header className="sticky top-0 z-20 -mb-px bg-white px-5 pb-3 pt-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[26px] font-extrabold leading-none tracking-tight">Evol <span className="text-evol">Market</span></h1>
+            <p className="mt-1 flex items-center gap-1 text-xs font-medium text-muted"><Icon name="bolt" className="h-3.5 w-3.5 text-evol" />Gadgets &amp; kits from student makers</p>
+          </div>
+          <CartIcon />
         </div>
-        <Link href="/become-a-maker" className="mt-1 rounded-full border border-evol/60 bg-white px-4 py-2 text-sm font-bold text-evol">Sell yours</Link>
+        <form className="relative mt-3">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted" />
+          <input name="q" defaultValue={q} placeholder={'Search "sensor kit", "robot", "keychain"'} className="input rounded-2xl bg-[#f6f1f1] py-3 pl-11" enterKeyHint="search" />
+          {c && <input type="hidden" name="c" value={c} />}
+        </form>
       </header>
 
-      <div className="mx-5 mt-4 flex gap-2">
-        <form className="relative flex-1">
-          <input name="q" defaultValue={q} placeholder="Search kits, gadgets, parts" className="input rounded-2xl py-3 pr-10" />
-          {c && <input type="hidden" name="c" value={c} />}
-          <button className="absolute right-3 top-1/2 -translate-y-1/2" aria-label="Search"><Icon name="search" className="h-[18px] w-[18px]" /></button>
-        </form>
-        <span className="flex h-[50px] w-[50px] items-center justify-center rounded-2xl border border-line bg-white"><Icon name="sliders" /></span>
-      </div>
+      {!filtered && (
+        <section className="scroll-row mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1">
+          {banners.map((b) => (
+            <Link key={b.t} href={b.href} className={`relative w-[82%] max-w-[330px] shrink-0 snap-start overflow-hidden rounded-[22px] bg-gradient-to-br ${b.bg} p-5 text-white`}>
+              <p className="text-[22px] font-extrabold leading-tight">{b.t}</p>
+              <p className="mt-1 max-w-[80%] text-sm text-white/85">{b.s}</p>
+              <span className="mt-3 inline-block rounded-full bg-white px-4 py-1.5 text-sm font-bold text-evol">{b.cta} ›</span>
+              <Icon name="chip" className="absolute -right-3 -top-3 h-28 w-28 text-white/15" />
+            </Link>
+          ))}
+        </section>
+      )}
 
-      <section className="mx-5 mt-4 flex items-center gap-3 rounded-[22px] bg-maroon p-4 text-white">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-evol"><Icon name="shield" className="h-6 w-6" /></span>
-        <div><p className="font-bold leading-tight">Checked makers only</p><p className="text-xs text-white/75">Look for the Verified badge before you buy.</p></div>
-      </section>
-
-      <nav className="mt-4 flex gap-2 overflow-x-auto px-5 pb-1">
-        <Link href="/market" className={`chip shrink-0 px-4 py-2 text-sm ${!c ? "bg-evol text-white" : "border border-line bg-white"}`}>All</Link>
+      <nav className="scroll-row mt-4 flex gap-3 overflow-x-auto px-5 pb-1" aria-label="Categories">
+        <Link href="/market" className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+          <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full text-2xl ${!c ? "bg-evol text-white ring-2 ring-evol ring-offset-2" : "bg-[#fde9e9]"}`}>🛍️</span>
+          <span className={`text-center text-[11px] leading-tight ${!c ? "font-bold text-evol" : "font-medium"}`}>All</span>
+        </Link>
         {CATEGORIES.map((k) => (
-          <Link key={k} href={`/market?c=${encodeURIComponent(k)}`} className={`chip shrink-0 px-4 py-2 text-sm ${c === k ? "bg-evol text-white" : "border border-line bg-white"}`}>{k}</Link>
+          <Link key={k} href={`/market?c=${encodeURIComponent(k)}`} className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
+            <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full text-2xl ${c === k ? "bg-evol ring-2 ring-evol ring-offset-2" : "bg-[#fde9e9]"}`}>{CATEGORY_ICON[k]}</span>
+            <span className={`text-center text-[11px] leading-tight ${c === k ? "font-bold text-evol" : "font-medium"}`}>{k}</span>
+          </Link>
         ))}
       </nav>
 
-      <section className="px-5 pt-4">
-        {(products ?? []).length === 0 ? (
+      {products.length === 0 ? (
+        <section className="px-5 pt-6">
           <div className="card text-center text-sm text-muted">
-            <p className="text-3xl">🛠️</p>
-            <p className="mt-2 font-semibold text-ink">Nothing here yet</p>
-            <p>Makers are joining now. Want to sell your builds?</p>
-            <Link href="/become-a-maker" className="btn btn-sm mt-3">Become a maker</Link>
+            <p className="text-4xl">🛠️</p>
+            <p className="mt-2 font-semibold text-ink">{filtered ? "Nothing matches that" : "Shelves are being stocked"}</p>
+            <p>{filtered ? "Try another word, or ask makers to build it for you." : "Makers are joining now. Want to sell your builds?"}</p>
+            <div className="mt-3 flex justify-center gap-2">
+              {filtered && <Link href="/request" className="btn btn-sm">Request it</Link>}
+              <Link href="/become-a-maker" className={filtered ? "btn-ghost btn-sm" : "btn btn-sm"}>Become a maker</Link>
+            </div>
           </div>
-        ) : (
-          <ul className="grid grid-cols-2 gap-3">
-            {products!.map((p) => {
-              const img = productImageUrl(p.image_path);
-              return (
-                <li key={p.id}>
-                  <Link href={`/market/${p.id}`} className="block rounded-[22px] border border-line bg-white p-2.5 shadow-sm">
-                    <div className="aspect-[1.1] overflow-hidden rounded-2xl bg-[#fde9e9]">
-                      {img
-                        // eslint-disable-next-line @next/next/no-img-element
-                        ? <img src={img} alt={p.title} className="h-full w-full object-cover" loading="lazy" />
-                        : <div className="flex h-full items-center justify-center text-4xl">{CATEGORY_ICON[p.category] ?? "✨"}</div>}
-                    </div>
-                    <p className="mt-2.5 line-clamp-2 min-h-[2.4em] text-[15px] font-semibold leading-tight">{p.title}</p>
-                    <p className="mt-1 flex items-center gap-1 text-[11px] text-muted"><Icon name="check" className="h-3 w-3" />Verified maker</p>
-                    <div className="mt-2 flex items-center justify-between">
-                      <b className="text-lg">{inr(p.price_inr)}</b>
-                      <span className="rounded-lg border border-evol/50 px-3 py-1 text-sm font-bold text-evol">{p.stock === 0 ? "Sold out" : "Add"}</span>
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+        </section>
+      ) : (
+        <>
+          {fresh.length > 0 && (
+            <section className="pt-5">
+              <h2 className="px-5 text-lg font-extrabold">Fresh drops <span className="text-evol">⚡</span></h2>
+              <div className="scroll-row mt-2.5 flex gap-3 overflow-x-auto px-5 pb-1">
+                {fresh.map((p) => <div key={p.id} className="w-[142px] shrink-0"><ProductTile p={p} now={now} /></div>)}
+              </div>
+            </section>
+          )}
+          <section className="px-5 pt-5">
+            <h2 className="text-lg font-extrabold">{q ? `Results for “${q}”` : c ? c : "All products"} <span className="text-sm font-medium text-muted">· {products.length}</span></h2>
+            <ul className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-5">
+              {products.map((p) => <li key={p.id}><ProductTile p={p} now={now} /></li>)}
+            </ul>
+            <p className="mt-6 text-center text-xs text-muted">Pay the maker only after they confirm your order.</p>
+          </section>
+        </>
+      )}
     </>
   );
 }
