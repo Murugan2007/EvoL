@@ -32,3 +32,23 @@ export const getLiveProduct = unstable_cache(
   ["live-product"],
   { revalidate: 30 },
 );
+
+// Home-screen banners and icon tiles (admin editable). Public, cached 30 s like the product list.
+const BANNER_COLS = "id,placement,title,subtitle,cta_label,link,image_path,bg_from,bg_to,sort_order,is_active";
+const TILE_COLS = "id,label,link,icon_key,emoji,image_path,sort_order,is_active";
+export const getBanners = unstable_cache(
+  async (placement: string) => {
+    const { data } = await anon().from("home_banners").select(BANNER_COLS).eq("placement", placement).eq("is_active", true).order("sort_order").order("created_at");
+    return data ?? [];
+  },
+  ["home-banners"],
+  { revalidate: 30 },
+);
+export const getTiles = unstable_cache(
+  async () => {
+    const { data } = await anon().from("home_tiles").select(TILE_COLS).eq("is_active", true).order("sort_order").order("created_at");
+    return data ?? [];
+  },
+  ["home-tiles"],
+  { revalidate: 30 },
+);

@@ -1,7 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
+import { enrolLearners } from "../actions";
 
-export default async function LearnersPage() {
+export default async function LearnersPage({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
+  const { error, done } = await searchParams;
   const supabase = await createClient();
+  const [{ data: batches }, { data: pending }] = await Promise.all([
+    supabase.from("batches").select("id,name").order("created_at", { ascending: false }),
+    supabase.from("pending_enrolments").select("email,full_name,batch_id").order("created_at"),
+  ]);
   const { data } = await supabase
     .from("registrations")
     .select("id,code,full_name,phone,college,utr,decided_at")
@@ -10,6 +16,19 @@ export default async function LearnersPage() {
 
   return (
     <div className="space-y-4">
+      {done && <p className="rounded-xl bg-green-50 p-3 text-sm font-medium text-green-900" role="status">{done}</p>}
+      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-evol" role="alert">{error}</p>}
+      <form action={enrolLearners} className="card space-y-3">
+        <p className="font-bold">Add existing learners to a course</p>
+        <p className="text-sm text-muted">For people who already paid or attended outside the app (like your founding batch). Paste one email per line, optionally followed by a comma and their name. If they have signed in before they’re enrolled immediately and get a code; if not, they’re enrolled the moment they first sign in with that email.</p>
+        <select name="batch_id" className="input" required>{(batches ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+        <textarea name="emails" required rows={5} className="input font-mono text-sm" placeholder={"asha@gmail.com, Asha Raman\nbala@gmail.com"} />
+        <button className="btn btn-sm">Enrol them</button>
+      </form>
+      {(pending ?? []).length > 0 && (
+        <details className="card text-sm"><summary className="cursor-pointer font-semibold">{pending!.length} waiting for first sign-in</summary>
+          <ul className="mt-2 space-y-0.5 text-muted">{pending!.map((p) => <li key={p.email + p.batch_id}>{p.email}{p.full_name ? ` · ${p.full_name}` : ""}</li>)}</ul></details>
+      )}
       <p className="text-sm text-muted">{data?.length ?? 0} approved learners. Ask them to rename themselves to <b className="text-ink">CODE - FirstName</b> when joining.</p>
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-left text-sm">

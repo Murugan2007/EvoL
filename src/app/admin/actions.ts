@@ -179,3 +179,39 @@ export async function renameCertificate(formData: FormData) {
   revalidatePath("/admin", "layout");
   back("/admin/certificates", error?.message);
 }
+
+export async function enrolLearners(formData: FormData) {
+  await requireAdmin();
+  const batch = String(formData.get("batch_id"));
+  const lines = String(formData.get("emails") ?? "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 300);
+  if (lines.length === 0) back("/admin/learners", "Paste at least one email.");
+  const supabase = await createClient();
+  let enrolled = 0, queued = 0;
+  const problems: string[] = [];
+  for (const line of lines) {
+    const [email, ...rest] = line.split(/[,\t]/);
+    const { data, error } = await supabase.rpc("admin_enrol_email", { p_email: email, p_batch: batch, p_name: rest.join(" ").trim() || null });
+    if (error) problems.push(`${email.trim()}: ${error.message}`);
+    else if (String(data).startsWith("enrolled")) enrolled++;
+    else queued++;
+  }
+  revalidatePath("/admin", "layout");
+  const msg = `Enrolled ${enrolled} now, ${queued} waiting for their first sign-in.` + (problems.length ? ` Problems: ${problems.slice(0, 5).join("; ")}` : "");
+  redirect(`/admin/learners?done=${encodeURIComponent(msg)}`);
+}
+
+export async function forceIssueCertificate(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("force_issue_certificate", { p_registration_id: String(formData.get("id")) });
+  revalidatePath("/admin", "layout");
+  back("/admin/certificates", error?.message);
+}
+
+export async function forceIssueAll(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("force_issue_all", { p_batch_id: String(formData.get("batch_id")) });
+  revalidatePath("/admin", "layout");
+  back("/admin/certificates", error?.message);
+}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { issueAllEligible, issueCertificate, renameCertificate, revokeCertificate } from "../actions";
+import { forceIssueAll, forceIssueCertificate, issueAllEligible, issueCertificate, renameCertificate, revokeCertificate } from "../actions";
 
 export default async function CertificatesAdmin({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
@@ -44,13 +44,22 @@ export default async function CertificatesAdmin({ searchParams }: { searchParams
             <form action={issueAllEligible}><input type="hidden" name="batch_id" value={batch.id} /><button className="btn btn-sm">Issue to all {rows.filter((r) => r.eligible).length} eligible</button></form>
           )}
         </div>
+        {rows.length > 0 && batch && (
+          <form action={forceIssueAll} className="card flex flex-wrap items-center justify-between gap-3 border-dashed">
+            <div><p className="font-semibold">Past batch? Issue to everyone enrolled ({rows.length})</p><p className="text-xs text-muted">Skips the attendance and project checks. Use for students who completed the course before attendance was tracked in the app.</p></div>
+            <input type="hidden" name="batch_id" value={batch.id} /><button className="btn-ghost btn-sm">Issue to all {rows.length}</button>
+          </form>
+        )}
         {rows.length === 0 && <p className="card text-sm text-muted">Everyone approved already has a certificate, or no one is approved yet.</p>}
         {rows.map((r) => (
           <div key={r.id} className="card flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold">{printName(r)} <span className="font-mono text-sm text-evol">{r.code}</span></p>
               <p className="text-xs text-muted">Prints as “{printName(r)}” (the learner’s profile name)</p>
               <div className="mt-1 flex gap-2"><Tick ok={r.okAtt} label={`Attendance ${r.p}/${total}`} /><Tick ok={r.okProj} label="Project accepted" /></div></div>
-            <form action={issueCertificate}><input type="hidden" name="id" value={r.id} /><button className="btn btn-sm" disabled={!r.eligible}>Issue certificate</button></form>
+            <div className="flex gap-2">
+              <form action={issueCertificate}><input type="hidden" name="id" value={r.id} /><button className="btn btn-sm" disabled={!r.eligible}>Issue certificate</button></form>
+              {!r.eligible && <form action={forceIssueCertificate}><input type="hidden" name="id" value={r.id} /><button className="btn-ghost btn-sm" title="Skips the attendance and project checks">Issue anyway</button></form>}
+            </div>
           </div>
         ))}
       </section>

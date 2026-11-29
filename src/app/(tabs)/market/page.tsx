@@ -3,7 +3,8 @@ import { Icon } from "@/components/Icons";
 import { CartIcon } from "@/components/CartUi";
 import { ProductTile } from "@/components/ProductTile";
 import { CATEGORIES, CATEGORY_ICON } from "@/lib/shop";
-import { getLiveProducts } from "@/lib/products";
+import { getBanners, getLiveProducts } from "@/lib/products";
+import { BannerRow, type Banner } from "@/components/HomeBlocks";
 
 export const metadata = { title: "Marketplace" };
 
@@ -15,7 +16,7 @@ const banners = [
 
 export default async function MarketPage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
   const { q = "", c = "" } = await searchParams;
-  const products = await getLiveProducts(q.slice(0, 60), CATEGORIES.includes(c as never) ? c : "");
+  const [products, custom] = await Promise.all([getLiveProducts(q.slice(0, 60), CATEGORIES.includes(c as never) ? c : ""), getBanners("market")]);
   const now = new Date().getTime();
   const filtered = Boolean(q || c);
   const fresh = filtered ? [] : products.slice(0, 8);
@@ -37,7 +38,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         </form>
       </header>
 
-      {!filtered && (
+      {!filtered && custom.length > 0 && <BannerRow banners={custom as Banner[]} />}
+      {!filtered && custom.length === 0 && (
         <section className="scroll-row mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1">
           {banners.map((b) => (
             <Link key={b.t} href={b.href} className={`relative w-[82%] max-w-[330px] shrink-0 snap-start overflow-hidden rounded-[22px] bg-gradient-to-br ${b.bg} p-5 text-white`}>
@@ -50,7 +52,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         </section>
       )}
 
-      <nav className="scroll-row mt-4 flex gap-3 overflow-x-auto px-5 pb-1" aria-label="Categories">
+      <nav className="scroll-row mt-2 flex gap-3 overflow-x-auto px-5 pb-1 pt-3" aria-label="Categories">
         <Link href="/market" className="flex w-[68px] shrink-0 flex-col items-center gap-1.5">
           <span className={`flex h-[62px] w-[62px] items-center justify-center rounded-full text-2xl ${!c ? "bg-evol text-white ring-2 ring-evol ring-offset-2" : "bg-[#fde9e9]"}`}>🛍️</span>
           <span className={`text-center text-[11px] leading-tight ${!c ? "font-bold text-evol" : "font-medium"}`}>All</span>

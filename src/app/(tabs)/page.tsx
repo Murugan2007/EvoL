@@ -3,6 +3,9 @@ import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
+import { avatarUrl } from "@/lib/certificate";
+import { BannerRow, TileRow, type Banner, type Tile } from "@/components/HomeBlocks";
+import { getBanners, getTiles } from "@/lib/products";
 import { resubmitRegistration, submitProject } from "../actions";
 
 const topics = [
@@ -12,18 +15,25 @@ const topics = [
 
 export default async function LearnPage() {
   const supabase = await createClient();
-  const [profile, { data: batch }] = await Promise.all([
+  const [profile, banners, customTiles, { data: batch }] = await Promise.all([
     getProfile(),
+    getBanners("learn"),
+    getTiles(),
     supabase.from("batches").select("id,name,course_title,price_inr,seats,starts_on,project_due_on,registration_open")
       .order("created_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
-  const [{ data: seats }, { data: reg }] = await Promise.all([
+  const regQuery = () => supabase.from("registrations").select("*").eq("user_id", profile!.id).eq("batch_id", batch!.id).maybeSingle();
+  const [{ data: seats }, first_reg] = await Promise.all([
     batch ? supabase.rpc("seats_left", { p_batch_id: batch.id }) : Promise.resolve({ data: null }),
-    profile && batch
-      ? supabase.from("registrations").select("*").eq("user_id", profile.id).eq("batch_id", batch.id).maybeSingle()
-      : Promise.resolve({ data: null }),
+    profile && batch ? regQuery() : Promise.resolve({ data: null }),
   ]);
+  let reg = first_reg.data;
+  if (profile && batch && !reg) {
+    // Admin may have enrolled this email before they ever signed in: claim it now.
+    const { data: claimed } = await supabase.rpc("claim_enrolments");
+    if (typeof claimed === "number" && claimed > 0) reg = (await regQuery()).data;
+  }
 
   const approved = reg?.status === "approved";
   const [{ data: classes }, { data: attendance }, { data: submission }, { data: cert }] = approved
@@ -44,6 +54,20 @@ export default async function LearnPage() {
     : null;
   const next = (classes ?? []).find((c) => !c.starts_at || new Date(c.starts_at).getTime() > now - 2 * 3600e3) ?? classes?.[classes.length - 1];
 
+  const needed = Math.ceil(total / 2);
+  const attPct = Math.min(100, Math.round((present / Math.max(needed, 1)) * 100));
+  const when = (iso: string | null) => {
+    if (!iso) return null;
+    const ms = new Date(iso).getTime() - now;
+    if (ms < -2 * 3600e3) return "Ended";
+    if (ms <= 0) return "Live now";
+    const h = Math.floor(ms / 3600e3), m = Math.floor((ms % 3600e3) / 60e3);
+    if (h < 1) return `Starts in ${m} min`;
+    if (h < 24) return `Starts in ${h}h ${m}m`;
+    return `Starts in ${Math.floor(h / 24)} day${h >= 48 ? "s" : ""}`;
+  };
+  const nextWhen = when(next?.starts_at ?? null);
+  const photo = avatarUrl(profile?.avatar_path);
   const title = approved ? (dayNo ? `Day ${dayNo} of ${total}` : `Hi ${first}`) : "Learn";
   const tile = "flex min-h-[72px] flex-col justify-between rounded-2xl bg-white p-3 text-left text-[13px] font-semibold leading-tight text-ink";
 
@@ -51,7 +75,10 @@ export default async function LearnPage() {
     <>
       <header className="flex items-start justify-between gap-3 px-5 pt-6">
         <div className="flex items-start gap-3">
-          <Logo size={38} />
+          {photo
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <Link href="/profile"><img src={photo} alt="Your profile" className="h-[38px] w-[38px] rounded-full object-cover" /></Link>
+            : <Logo size={38} />}
           <div>
             <h1 className="text-[26px] font-bold leading-none tracking-tight">{title}</h1>
             <p className="mt-1 text-xs leading-snug text-muted">{batch?.name ?? "Evol"} · Live online</p>
@@ -96,7 +123,10 @@ export default async function LearnPage() {
         </section>
       )}
 
-      <nav className="mt-4 flex gap-3 overflow-x-auto px-5 pb-1">
+      <BannerRow banners={banners as Banner[]} />
+      {customTiles.length > 0 && <TileRow tiles={customTiles as Tile[]} />}
+
+      <nav className={`scroll-row mt-4 flex gap-3 overflow-x-auto px-5 pb-1 pt-1 ${customTiles.length > 0 ? "hidden" : ""}`}>
         {topics.map((t) => {
           const body = (<><span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#fde3e3] text-evol"><Icon name={t.icon} className="h-6 w-6" /></span><span className="text-xs font-medium">{t.label}</span></>);
           return t.href
@@ -106,6 +136,27 @@ export default async function LearnPage() {
       </nav>
 
       <section className="space-y-4 px-5 pt-5">
+        {approved && (
+          <div className="rounded-[22px] border border-line bg-white p-4 shadow-sm">
+            <p className="font-bold">Your path to the certificate</p>
+            <ol className="mt-3 space-y-3 text-sm">
+              <li className="flex items-start gap-3">
+                <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${present >= needed && total > 0 ? "bg-green-600 text-white" : "bg-tint text-evol"}`}>{present >= needed && total > 0 ? "✓" : "1"}</span>
+                <div className="flex-1"><p className="font-semibold">Attend {needed} of {total} classes <span className="font-normal text-muted">· {present} done</span></p>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-evol transition-all" style={{ width: `${attPct}%` }} /></div></div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${submission?.status === "accepted" ? "bg-green-600 text-white" : "bg-tint text-evol"}`}>{submission?.status === "accepted" ? "✓" : "2"}</span>
+                <div><p className="font-semibold">Mini project accepted</p><p className="text-xs text-muted">{submission ? `Status: ${submission.status.replace("_", " ")}` : "Not submitted yet"}</p></div>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${cert && !cert.revoked ? "bg-green-600 text-white" : "bg-tint text-evol"}`}>{cert && !cert.revoked ? "✓" : "3"}</span>
+                <div><p className="font-semibold">Get your certificate</p><p className="text-xs text-muted">{cert && !cert.revoked ? "Ready below" : "Appears here when 1 and 2 are done"}</p></div>
+              </li>
+            </ol>
+          </div>
+        )}
+
         {approved && next && (
           <div>
             <h3 className="mb-2 text-lg font-bold tracking-tight">{first}, continue learning</h3>
@@ -113,7 +164,7 @@ export default async function LearnPage() {
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-evol text-xl font-bold text-white">{next.day_no}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold leading-tight">Day {next.day_no} · {next.title}</p>
-                <p className="truncate text-xs text-muted">Join as {reg.code} - {first}</p>
+                <p className="truncate text-xs text-muted">{nextWhen ? <b className={nextWhen === "Live now" ? "text-evol" : "text-ink"}>{nextWhen}</b> : null}{nextWhen ? " · " : ""}Join as {reg.code} - {first}</p>
               </div>
               {next.join_link && <a href={next.join_link} target="_blank" rel="noopener noreferrer" className="btn btn-sm">Join</a>}
             </div>

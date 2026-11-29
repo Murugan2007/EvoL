@@ -16,6 +16,7 @@ const links = [
   { href: "/admin/submissions", label: "Projects" },
   { href: "/admin/certificates", label: "Certificates" },
   { href: "/admin/templates", label: "Cert design" },
+  { href: "/admin/home", label: "Home screen" },
 ];
 
 export function AdminNav() {
