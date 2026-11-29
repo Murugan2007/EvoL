@@ -1,5 +1,5 @@
 -- Evol v1.2 — editable profile (name + photo), certificate templates with auto name placement.
--- Run AFTER 0003. (SQL Editor → paste → Run.)
+-- Run AFTER 0003. (SQL Editor → paste → Run.) Safe to run again if it stopped half-way.
 
 -- ── profile photo + name rules ─────────────────────────────────
 alter table public.profiles add column if not exists avatar_path text;
@@ -12,19 +12,22 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('avatars', 'avatars', true, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
 on conflict (id) do nothing;
 
+drop policy if exists "avatars: write own folder" on storage.objects;
 create policy "avatars: write own folder" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "avatars: replace own" on storage.objects;
 create policy "avatars: replace own" on storage.objects
   for update to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "avatars: delete own" on storage.objects;
 create policy "avatars: delete own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
 -- ── certificate templates (admin uploads a PNG and marks where the name goes) ──
 -- All positions are percentages of the image, so they work at any resolution.
-create table public.certificate_templates (
+create table if not exists public.certificate_templates (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(name) between 2 and 60),
   image_path  text not null,
@@ -41,11 +44,13 @@ create table public.certificate_templates (
   is_active   boolean not null default false,
   created_at  timestamptz not null default now()
 );
-create unique index certificate_templates_one_active on public.certificate_templates (is_active) where is_active;
+create unique index if not exists certificate_templates_one_active on public.certificate_templates (is_active) where is_active;
 alter table public.certificate_templates enable row level security;
 
+drop policy if exists "templates: anyone reads" on public.certificate_templates;
 create policy "templates: anyone reads" on public.certificate_templates
   for select to anon, authenticated using (true);
+drop policy if exists "templates: admin writes" on public.certificate_templates;
 create policy "templates: admin writes" on public.certificate_templates
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -66,8 +71,10 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('certificate-templates', 'certificate-templates', true, 8388608, array['image/png', 'image/jpeg'])
 on conflict (id) do nothing;
 
+drop policy if exists "cert templates: admin uploads" on storage.objects;
 create policy "cert templates: admin uploads" on storage.objects
   for insert to authenticated with check (bucket_id = 'certificate-templates' and public.is_admin());
+drop policy if exists "cert templates: admin deletes" on storage.objects;
 create policy "cert templates: admin deletes" on storage.objects
   for delete to authenticated using (bucket_id = 'certificate-templates' and public.is_admin());
 
