@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Bell } from "@/components/Bell";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icons";
 import { CourseCard, type CourseCardData } from "@/components/CourseCard";
@@ -63,7 +64,8 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           </div>
         </div>
         {!profile ? <Link href="/login" className="mt-1 text-sm font-semibold text-evol">Sign in</Link>
-          : profile.role === "admin" ? <Link href="/admin" className="chip mt-1 bg-space text-white">Admin ›</Link> : null}
+          
+          : <div className="flex items-center gap-2">{profile.role === "admin" && <Link href="/admin" className="chip bg-space text-white">Admin ›</Link>}<Bell /></div>}
       </header>
 
       <BannerRow banners={banners as Banner[]} />
