@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { importAttendance, saveAttendance } from "../actions";
+import { getAdminBatch } from "@/lib/admin";
+import { BatchPicker } from "../BatchPicker";
 
 export default async function AttendanceAdmin({ searchParams }: { searchParams: Promise<{ class?: string; error?: string; done?: string }> }) {
   const sp = await searchParams;
   const supabase = await createClient();
-  const { data: batch } = await supabase.from("batches").select("id").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { batches, batch } = await getAdminBatch(supabase);
   const { data: classes } = batch ? await supabase.from("classes").select("id,day_no,title").eq("batch_id", batch.id).order("day_no") : { data: [] };
   const current = (classes ?? []).find((c) => c.id === sp.class);
 
@@ -17,6 +19,7 @@ export default async function AttendanceAdmin({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-5">
+      <BatchPicker batches={batches} currentId={batch?.id ?? null} />
       <div className="flex flex-wrap gap-2">
         {(classes ?? []).length === 0 && <p className="card text-sm text-muted">Add classes first (Classes tab).</p>}
         {(classes ?? []).map((c) => (

@@ -20,11 +20,12 @@ export async function submitProject(formData: FormData) {
   await supabase
     .from("submissions")
     .upsert({ registration_id: regId, link, note, status: "submitted" }, { onConflict: "registration_id" });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 export async function resubmitRegistration(formData: FormData) {
   const supabase = await createClient();
   await supabase.from("registrations").delete().eq("id", String(formData.get("id"))); // RLS: own + rejected only
-  redirect("/register");
+  const b = String(formData.get("batch") ?? "");
+  redirect(/^[0-9a-f-]{36}$/i.test(b) ? `/register?batch=${b}` : "/register");
 }

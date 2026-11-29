@@ -19,9 +19,10 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
-const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql"];
+const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql"];
 for (const f of files) await db.exec(read(f));
 await db.exec(read("0006_home_cms_enrol.sql")); // must be safe to run twice
+await db.exec(read("0007_courses.sql"));
 await db.exec(read("0004_profile_cert_templates.sql"));
 
 let pass = 0, fail = 0;
@@ -100,6 +101,18 @@ r = await as(L1, "authenticated", `select holder_name from public.certificates`)
 check("prints profile name", r.res.rows[0]?.holder_name === "Asha Raman");
 r = await as(ADMIN, "authenticated", `select public.force_issue_all('${B}') as n`);
 check("bulk override issues only the remaining one", r.ok && r.res.rows[0].n === 1, JSON.stringify(r));
+
+// courses
+r = await as(L1, "authenticated", `update public.batches set banner_path='x.jpg', category='Drones' where id='${B}'`);
+check("learner cannot edit a course (0 rows)", r.ok && r.res.affectedRows === 0, JSON.stringify(r));
+r = await as(ADMIN, "authenticated", `update public.batches set banner_path='x.jpg', category='Drones', description='Build and fly your first drone.', duration_label='6 days · live online' where id='${B}'`);
+check("admin edits course banner, category, description", r.ok && r.res.affectedRows === 1, JSON.stringify(r));
+r = await as(null, "anon", `select category, banner_path, is_published from public.batches where id='${B}'`);
+check("anyone can read the course details", r.ok && r.res.rows[0]?.category === "Drones" && r.res.rows[0].is_published === true);
+r = await as(ADMIN, "authenticated", `update public.batches set description='${"x".repeat(601)}' where id='${B}'`);
+check("over-long description rejected", !r.ok);
+r = await as(ADMIN, "authenticated", `insert into public.batches (name,course_title,category) values ('GenesisX','Drone Basics: GenesisX','Drones')`);
+check("admin creates a second course", r.ok, r.err);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

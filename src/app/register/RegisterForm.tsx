@@ -52,7 +52,7 @@ export function RegisterForm({ batchId, userId, price, upiId, defaults }: Props)
       setBusy(false);
       return setErr(error.code === "23505" ? "You've already registered for this batch." : "Something went wrong. Check your details and try again.");
     }
-    router.push("/");
+    router.push(`/course/${batchId}`);
     router.refresh();
   }
 

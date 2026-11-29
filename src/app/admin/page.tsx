@@ -29,7 +29,7 @@ export default async function AdminHome() {
 
   const menu = [
     { href: "/admin/payments", title: "Payments", sub: "Approve or reject registrations, spot duplicate UTRs, generate codes", live: true },
-    { href: "/admin/batches", title: "Batches & seats", sub: "Create a batch, set seats, price, dates, open/close registration", live: true },
+    { href: "/admin/batches", title: "Courses", sub: "Create and edit courses: banner, description, price, seats, dates", live: true },
     { href: "/admin/makers", title: "Makers", sub: "Approve or reject maker applications", live: true },
     { href: "/admin/products", title: "Products", sub: "Review products before they go live in the marketplace", live: true },
     { href: "/admin/home", title: "Home screen", sub: "Add banners and custom icons to the Learn and Marketplace tabs", live: true },

@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { deleteClass, saveClass } from "../actions";
+import { getAdminBatch } from "@/lib/admin";
+import { BatchPicker } from "../BatchPicker";
 
 const ist = (iso: string | null) => {
   if (!iso) return "";
@@ -10,7 +12,7 @@ const ist = (iso: string | null) => {
 export default async function ClassesAdmin({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const supabase = await createClient();
-  const { data: batch } = await supabase.from("batches").select("id,name").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { batches, batch } = await getAdminBatch(supabase);
   const { data: classes } = batch ? await supabase.from("classes").select("*").eq("batch_id", batch.id).order("day_no") : { data: [] };
   const nextDay = Math.max(0, ...(classes ?? []).map((c) => c.day_no)) + 1;
 
@@ -27,6 +29,7 @@ export default async function ClassesAdmin({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
+      <BatchPicker batches={batches} currentId={batch?.id ?? null} />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-evol" role="alert">{error}</p>}
       {!batch ? <p className="card text-sm text-muted">Create a batch first.</p> : (
         <>

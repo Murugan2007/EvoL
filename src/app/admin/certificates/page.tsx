@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getAdminBatch } from "@/lib/admin";
+import { BatchPicker } from "../BatchPicker";
 import { forceIssueAll, forceIssueCertificate, issueAllEligible, issueCertificate, renameCertificate, revokeCertificate } from "../actions";
 
 export default async function CertificatesAdmin({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const supabase = await createClient();
-  const { data: batch } = await supabase.from("batches").select("id").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { batches, batch } = await getAdminBatch(supabase);
   const [{ data: regs }, { data: classes }, { data: att }, { data: subs }, { data: certs }] = await Promise.all([
     supabase.from("registrations").select("id,user_id,code,full_name").eq("status", "approved").eq("batch_id", batch?.id ?? ""),
     supabase.from("classes").select("id").eq("batch_id", batch?.id ?? ""),
@@ -35,6 +37,7 @@ export default async function CertificatesAdmin({ searchParams }: { searchParams
 
   return (
     <div className="space-y-8">
+      <BatchPicker batches={batches} currentId={batch?.id ?? null} />
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-evol" role="alert">{error}</p>}
       {!tplCount && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No certificate design uploaded yet, so the built-in Evol design is used. <Link href="/admin/templates" className="font-semibold underline">Upload yours</Link>.</p>}
       <section className="space-y-3">
