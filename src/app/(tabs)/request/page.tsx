@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/server";
 import { getUserId } from "@/lib/auth";
 import { inr } from "@/lib/shop";
-import { closeRequest, createRequest } from "./actions";
+import { acceptOffer, closeRequest, createRequest } from "./actions";
 
 export const metadata = { title: "Request" };
 
@@ -18,7 +18,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
     : { data: [] };
   const ids = (mine ?? []).map((r) => r.id);
   const { data: offers } = ids.length
-    ? await supabase.from("offers").select("id,request_id,message,price_inr").in("request_id", ids)
+    ? await supabase.from("offers").select("id,request_id,message,price_inr,maker_name,accepted").in("request_id", ids)
     : { data: [] };
 
   return (
@@ -62,7 +62,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
       <section className="px-5 pt-5">
         <h2 className="mb-2 text-lg font-bold tracking-tight">How it works</h2>
         <div className="grid grid-cols-3 gap-2.5">
-          {[{ i: "chat", t: "Makers reply" }, { i: "check", t: "You pick one" }, { i: "shield", t: "Pay safely" }].map((s) => (
+          {[{ i: "chat", t: "Makers reply" }, { i: "check", t: "You pick one" }, { i: "shield", t: "Agree & pay them" }].map((s) => (
             <div key={s.t} className="rounded-2xl border border-line bg-white p-3 text-[13px] font-semibold leading-tight shadow-sm">
               <Icon name={s.i} className="mb-2 h-5 w-5 text-evol" />{s.t}
             </div>
@@ -81,9 +81,16 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
                   <p className="font-bold leading-snug">{r.title}</p>
                   <span className={`chip shrink-0 ${r.status === "open" ? "bg-[#fde3e3] text-evol" : "bg-line text-muted"}`}>{r.status === "open" ? "Open" : "Closed"}</span>
                 </div>
+                {r.status === "closed" && o.some((x) => x.accepted) && <p className="mt-1 text-sm text-green-800">Their contact details are in your <Link href="/notifications" className="font-semibold underline">notifications</Link>.</p>}
                 <p className="mt-1 text-sm text-muted">{o.length} maker{o.length === 1 ? "" : "s"} replied{r.budget_inr ? ` · budget ${inr(r.budget_inr)}` : ""}</p>
                 {o.map((x) => (
-                  <div key={x.id} className="mt-2 rounded-xl bg-[#fdf1f1] p-3 text-sm"><p className="font-bold">{inr(x.price_inr)}</p><p className="mt-0.5">{x.message}</p></div>
+                  <div key={x.id} className={`mt-2 rounded-xl p-3 text-sm ${x.accepted ? "bg-green-50" : "bg-[#fdf1f1]"}`}>
+                    <p className="flex items-center justify-between gap-2"><span className="font-bold">{inr(x.price_inr)} <span className="font-medium text-muted">· {x.maker_name ?? "Maker"}</span></span>{x.accepted && <span className="chip bg-green-100 text-green-800">Picked</span>}</p>
+                    <p className="mt-0.5">{x.message}</p>
+                    {r.status === "open" && (
+                      <form action={acceptOffer} className="mt-2"><input type="hidden" name="id" value={x.id} /><button className="btn btn-sm">Pick this offer</button></form>
+                    )}
+                  </div>
                 ))}
                 {r.status === "open" && (
                   <form action={closeRequest} className="mt-3"><input type="hidden" name="id" value={r.id} /><button className="btn-ghost btn-sm">Close request</button></form>

@@ -29,3 +29,10 @@ export async function closeRequest(formData: FormData) {
   await supabase.from("requests").update({ status: "closed" }).eq("id", String(formData.get("id")));
   revalidatePath("/request");
 }
+
+export async function acceptOffer(formData: FormData) {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("accept_offer", { p_offer: String(formData.get("id")) });
+  revalidatePath("/", "layout");
+  redirect(error ? `/request?error=${encodeURIComponent(error.message)}` : "/notifications");
+}

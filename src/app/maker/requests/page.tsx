@@ -22,7 +22,7 @@ export default async function MakerRequests({ searchParams }: { searchParams: Pr
         <div key={r.id} className="card space-y-2">
           <p className="font-semibold">{r.title}</p>
           <p className="whitespace-pre-line text-sm">{r.description}</p>
-          <p className="text-xs text-muted">{r.budget_inr ? `Budget ${inr(r.budget_inr)}` : "No budget given"} · {new Date(r.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
+          <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted"><span className="chip bg-tint text-evol capitalize">{r.kind} it</span>{r.need_by && <span>Need by {new Date(r.need_by).toLocaleDateString("en-IN", { dateStyle: "medium" })} ·</span>}{r.budget_inr ? `Budget ${inr(r.budget_inr)}` : "No budget given"} · {new Date(r.created_at).toLocaleDateString("en-IN", { dateStyle: "medium" })}</p>
           {sent.has(r.id) ? (
             <span className="chip bg-green-100 text-green-800">Offer sent · {inr(sent.get(r.id)!)}</span>
           ) : (
