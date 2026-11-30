@@ -238,3 +238,37 @@ export async function adminSetLearnerAttendance(formData: FormData) {
   revalidatePath("/admin", "layout");
   redirect(`/admin/learners/${id}?${error ? `error=${encodeURIComponent(error.message)}` : "done=Attendance saved."}`);
 }
+
+export async function movePending(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_move_pending", { p_email: String(formData.get("email")), p_from: String(formData.get("from")), p_to: String(formData.get("to")) });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/learners?${error ? `error=${encodeURIComponent(error.message)}` : "done=Moved."}`);
+}
+
+export async function removePending(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_remove_pending", { p_email: String(formData.get("email")), p_batch: String(formData.get("from")) });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/learners?${error ? `error=${encodeURIComponent(error.message)}` : "done=Removed from the waiting list."}`);
+}
+
+export async function moveEnrolment(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const id = String(formData.get("id"));
+  const { error } = await supabase.rpc("admin_move_enrolment", { p_reg: id, p_to: String(formData.get("to")) });
+  revalidatePath("/admin", "layout");
+  redirect(error ? `/admin/learners/${id}?error=${encodeURIComponent(error.message)}` : "/admin/learners?done=Moved to the new course.");
+}
+
+export async function removeEnrolment(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const id = String(formData.get("id"));
+  const { error } = await supabase.rpc("admin_remove_enrolment", { p_reg: id });
+  revalidatePath("/admin", "layout");
+  redirect(error ? `/admin/learners/${id}?error=${encodeURIComponent(error.message)}` : "/admin/learners?done=Removed from the course.");
+}

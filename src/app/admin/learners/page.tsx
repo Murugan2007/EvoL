@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { enrolLearners } from "../actions";
+import { enrolLearners, movePending, removePending } from "../actions";
 
 export default async function LearnersPage({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
   const { error, done } = await searchParams;
@@ -29,8 +29,21 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
         <button className="btn btn-sm">Enrol them</button>
       </form>
       {(pending ?? []).length > 0 && (
-        <details className="card text-sm"><summary className="cursor-pointer font-semibold">{pending!.length} waiting for first sign-in</summary>
-          <ul className="mt-2 space-y-0.5 text-muted">{pending!.map((p) => <li key={p.email + p.batch_id}>{p.email}{p.full_name ? ` · ${p.full_name}` : ""}</li>)}</ul></details>
+        <details className="card text-sm" open><summary className="cursor-pointer font-semibold">{pending!.length} waiting for first sign-in</summary>
+          <ul className="mt-2 space-y-2">
+            {pending!.map((p) => (
+              <li key={p.email + p.batch_id}>
+                <form action={movePending} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="email" value={p.email} />
+                  <input type="hidden" name="from" value={p.batch_id} />
+                  <span className="min-w-0 flex-1 basis-full break-all sm:basis-auto">{p.email}{p.full_name ? ` · ${p.full_name}` : ""}</span>
+                  <select name="to" defaultValue={p.batch_id} className="input w-auto py-1 text-xs">{(batches ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+                  <button className="btn btn-sm">Move</button>
+                  <button formAction={removePending} className="text-xs font-semibold text-evol">Remove</button>
+                </form>
+              </li>
+            ))}
+          </ul></details>
       )}
       <p className="text-sm text-muted">{data?.length ?? 0} approved learners. Ask them to rename themselves to <b className="text-ink">CODE - FirstName</b> when joining.</p>
       <div className="card overflow-x-auto p-0">

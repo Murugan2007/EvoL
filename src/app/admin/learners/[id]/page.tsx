@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { adminSetLearnerAttendance, adminUpdateLearner } from "../../actions";
+import { adminSetLearnerAttendance, adminUpdateLearner, moveEnrolment, removeEnrolment } from "../../actions";
 
 export default async function EditLearner({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; done?: string }> }) {
   const { id } = await params;
@@ -10,7 +10,8 @@ export default async function EditLearner({ params, searchParams }: { params: Pr
   const supabase = await createClient();
   const { data: reg } = await supabase.from("registrations").select("id,batch_id,code,full_name,phone,college,status,admin_enrolled").eq("id", id).maybeSingle();
   if (!reg) notFound();
-  const [{ data: batch }, { data: classes }, { data: att }] = await Promise.all([
+  const [{ data: allBatches }, { data: batch }, { data: classes }, { data: att }] = await Promise.all([
+    supabase.from("batches").select("id,name").order("created_at", { ascending: false }),
     supabase.from("batches").select("course_title,name").eq("id", reg.batch_id).maybeSingle(),
     supabase.from("classes").select("id,day_no,title,starts_at").eq("batch_id", reg.batch_id).order("day_no"),
     supabase.from("attendance").select("class_id,attended").eq("registration_id", id),
@@ -57,6 +58,19 @@ export default async function EditLearner({ params, searchParams }: { params: Pr
         </ul>
         <button className="btn btn-sm">Save attendance</button>
       </form>
+
+      {reg.admin_enrolled && (
+        <div className="card space-y-3">
+          <p className="font-bold">Wrong course?</p>
+          <form action={moveEnrolment} className="flex gap-2">
+            <input type="hidden" name="id" value={reg.id} />
+            <select name="to" defaultValue={reg.batch_id} className="input flex-1">{(allBatches ?? []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select>
+            <button className="btn btn-sm">Move</button>
+          </form>
+          <p className="text-xs text-muted">Moving clears their attendance (classes differ per course). Learners with a certificate must have it revoked first.</p>
+          <form action={removeEnrolment}><input type="hidden" name="id" value={reg.id} /><button className="text-sm font-semibold text-evol">Remove from this course</button></form>
+        </div>
+      )}
     </div>
   );
 }
