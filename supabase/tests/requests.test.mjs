@@ -19,12 +19,13 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
-const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_admin_learner_edit.sql", "0009_notifications.sql", "0010_fix_enrolments.sql", "0011_request_flow.sql", "0012_course_details.sql"];
+const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_admin_learner_edit.sql", "0009_notifications.sql", "0010_fix_enrolments.sql", "0011_request_flow.sql", "0012_course_details.sql", "0013_course_level.sql"];
 for (const f of files) await db.exec(read(f));
 await db.exec(read("0006_home_cms_enrol.sql")); // must be safe to run twice
 await db.exec(read("0007_courses.sql"));
 await db.exec(read("0011_request_flow.sql"));
-await db.exec(read("0012_course_details.sql")); // re-runnable
+await db.exec(read("0012_course_details.sql"));
+await db.exec(read("0013_course_level.sql")); // re-runnable
 
 let pass = 0, fail = 0;
 const as = async (uid, role, q) => {
@@ -77,6 +78,11 @@ r = await as(null, "anon", `select learn_points, prizes from public.batches limi
 check("course detail columns exist and are public", r.ok, r.err);
 r = await as(ASK, "authenticated", `update public.batches set prizes='x'`);
 check("learners cannot edit course details", !r.ok || r.res.affectedRows === 0);
+
+await db.exec(`update public.batches set level='Advanced' where id=(select id from public.batches limit 1)`);
+check("level accepts valid labels", true);
+r = await db.exec(`update public.batches set level='Expert'`).then(() => true, () => false);
+check("level rejects unknown labels", r === false);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

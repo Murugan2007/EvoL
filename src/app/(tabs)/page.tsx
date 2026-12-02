@@ -3,6 +3,7 @@ import { Bell } from "@/components/Bell";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icons";
 import { CourseCard, type CourseCardData } from "@/components/CourseCard";
+import { LEVELS } from "@/components/CourseCard";
 import { BannerRow, TileRow, type Banner, type Tile } from "@/components/HomeBlocks";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
@@ -13,10 +14,10 @@ const topics = [
   { label: "Basics", icon: "bolt" }, { label: "IoT", icon: "chip" }, { label: "Projects", icon: "tool" },
   { label: "Certificates", icon: "award", href: "/verify" }, { label: "Shop", icon: "bag", href: "/market" },
 ];
-const COLS = "id,name,course_title,description,category,banner_path,duration_label,price_inr,registration_open,is_published";
+const COLS = "id,name,course_title,description,category,level,banner_path,duration_label,price_inr,registration_open,is_published";
 
-export default async function LearnPage({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
-  const { cat = "" } = await searchParams;
+export default async function LearnPage({ searchParams }: { searchParams: Promise<{ cat?: string; level?: string }> }) {
+  const { cat = "", level = "" } = await searchParams;
   const supabase = await createClient();
   const [profile, banners, customTiles, { data: batches }] = await Promise.all([
     getProfile(),
@@ -42,7 +43,9 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const mine = all.filter((b) => statusOf.has(b.id));
   const exploreAll = all.filter((b) => !statusOf.has(b.id));
   const cats = [...new Set(exploreAll.map((b) => b.category).filter(Boolean))] as string[];
-  const explore = cat ? exploreAll.filter((b) => b.category === cat) : exploreAll;
+  const levels = LEVELS.filter((l) => exploreAll.some((b) => b.level === l));
+  const explore = exploreAll.filter((b) => (!cat || b.category === cat) && (!level || b.level === level));
+  const qs = (c: string, l: string) => { const p = new URLSearchParams(); if (c) p.set("cat", c); if (l) p.set("level", l); const t = p.toString(); return t ? `/?${t}` : "/"; };
   const seatsLeft = new Map(
     await Promise.all(explore.map(async (b) => [b.id, (await supabase.rpc("seats_left", { p_batch_id: b.id })).data as number | null] as const)),
   );
@@ -104,7 +107,14 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           {cats.length > 1 && (
             <div className="scroll-row mb-3 flex gap-2 overflow-x-auto">
               {["", ...cats].map((k) => (
-                <Link key={k || "all"} href={k ? `/?cat=${encodeURIComponent(k)}` : "/"} replace scroll={false} className={`chip shrink-0 px-4 py-1.5 text-sm ${k === cat ? "bg-evol text-white" : "border border-line bg-white"}`}>{k || "All"}</Link>
+                <Link key={k || "all"} href={qs(k, level)} replace scroll={false} className={`chip shrink-0 px-4 py-1.5 text-sm ${k === cat ? "bg-evol text-white" : "border border-line bg-white"}`}>{k || "All"}</Link>
+              ))}
+            </div>
+          )}
+          {levels.length > 1 && (
+            <div className="scroll-row -mt-1 mb-3 flex gap-2 overflow-x-auto">
+              {["", ...levels].map((k) => (
+                <Link key={k || "any"} href={qs(cat, k)} replace scroll={false} className={`chip shrink-0 px-3.5 py-1 text-xs ${k === level ? "bg-space text-white" : "border border-line bg-white text-muted"}`}>{k || "Any level"}</Link>
               ))}
             </div>
           )}

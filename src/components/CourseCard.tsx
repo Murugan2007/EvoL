@@ -4,7 +4,7 @@ import { siteAssetUrl } from "./HomeBlocks";
 export const CATEGORY_EMOJI: Record<string, string> = { Drones: "🚁", Electronics: "⚡", Robotics: "🤖", IoT: "📡", Embedded: "🧠", Programming: "💻", Other: "🎓" };
 
 export type CourseCardData = {
-  id: string; course_title: string; name: string; category: string; description: string | null; banner_path: string | null;
+  id: string; course_title: string; name: string; category: string; level?: string | null; description: string | null; banner_path: string | null;
   duration_label: string | null; price_inr: number; registration_open: boolean; seats_left?: number | null;
 };
 
@@ -17,6 +17,7 @@ export function CourseCard({ c, status }: { c: CourseCardData; status?: "approve
       <div className="relative h-36 bg-gradient-to-br from-[#7a1519] to-[#d91f26]" style={img ? { background: `url(${img}) center/cover` } : undefined}>
         {!img && <span className="absolute inset-0 flex items-center justify-center text-6xl opacity-90">{CATEGORY_EMOJI[c.category] ?? "🎓"}</span>}
         <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-evol">{c.category}</span>
+        {c.level && <span className="absolute left-3 top-11 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white">{c.level}</span>}
         {typeof c.seats_left === "number" && c.seats_left > 0 && c.seats_left <= 20 && !status && <span className="absolute right-3 top-3 rounded-full bg-evol px-2.5 py-1 text-[11px] font-bold text-white">{c.seats_left} seats left</span>}
       </div>
       <div className="space-y-1 p-4">
@@ -30,3 +31,5 @@ export function CourseCard({ c, status }: { c: CourseCardData; status?: "approve
     </Link>
   );
 }
+
+export const LEVELS = ["Foundation", "Basics", "Intermediate", "Advanced"] as const;

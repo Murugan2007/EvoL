@@ -7,7 +7,7 @@ import { siteAssetUrl } from "@/components/HomeBlocks";
 
 export type CourseRow = {
   id?: string; name: string; course_title: string; description: string | null; category: string; duration_label: string | null;
-  price_inr: number; seats: number; starts_on: string | null; project_due_on: string | null; registration_open: boolean; is_published: boolean; banner_path: string | null;
+  price_inr: number; seats: number; starts_on: string | null; project_due_on: string | null; registration_open: boolean; is_published: boolean; banner_path: string | null; level?: string | null;
   learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null;
 };
 export const BLANK: CourseRow = { name: "", course_title: "", description: "", category: "Electronics", duration_label: "6 days · live online", price_inr: 99, seats: 100, starts_on: null, project_due_on: null, registration_open: true, is_published: true, banner_path: null, learn_points: "", includes: "", prizes: "", who_for: "", requirements: "" };
@@ -49,7 +49,7 @@ export function CourseForm({ course }: { course: CourseRow }) {
       }
       const row = {
         name: String(f.get("name")).trim(), course_title: String(f.get("course_title")).trim(),
-        description: String(f.get("description") ?? "").trim() || null, category: String(f.get("category")),
+        description: String(f.get("description") ?? "").trim() || null, category: String(f.get("category")), level: String(f.get("level") ?? "") || null,
         duration_label: String(f.get("duration_label") ?? "").trim() || null,
         price_inr: Number(f.get("price_inr")), seats: Number(f.get("seats")),
         starts_on: String(f.get("starts_on") ?? "") || null, project_due_on: String(f.get("project_due_on") ?? "") || null,
@@ -81,6 +81,7 @@ export function CourseForm({ course }: { course: CourseRow }) {
       <div className="sm:col-span-2"><label className="label">Who it’s for</label><textarea className="input" name="who_for" rows={2} maxLength={600} defaultValue={course.who_for ?? ""} placeholder="First-years and beginners. No prior experience needed." /></div>
       <div className="sm:col-span-2"><label className="label">What you need <span className="font-normal text-muted">(one per line)</span></label><textarea className="input" name="requirements" rows={3} maxLength={800} defaultValue={course.requirements ?? ""} placeholder={"A phone or laptop with internet\nNo components needed for the first 3 days"} /></div>
       <div><label className="label">Category</label><select className="input" name="category" defaultValue={course.category}>{[...new Set([...CATEGORIES, course.category])].map((c) => <option key={c}>{c}</option>)}</select></div>
+      <div><label className="label">Level</label><select className="input" name="level" defaultValue={course.level ?? ""}><option value="">No label</option>{["Foundation", "Basics", "Intermediate", "Advanced"].map((l) => <option key={l}>{l}</option>)}</select></div>
       <div><label className="label">Duration label</label><input className="input" name="duration_label" maxLength={60} defaultValue={course.duration_label ?? ""} placeholder="6 days · live online" /></div>
       <div><label className="label">Price (₹)</label><input className="input" type="number" name="price_inr" min={0} defaultValue={course.price_inr} required /></div>
       <div><label className="label">Seats</label><input className="input" type="number" name="seats" min={1} defaultValue={course.seats} required /></div>
