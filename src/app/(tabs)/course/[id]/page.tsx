@@ -117,9 +117,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         {!batch.banner_path && <span className="absolute inset-0 flex items-center justify-center text-7xl opacity-90">{CATEGORY_EMOJI[batch.category] ?? "🎓"}</span>}
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
         <Link href="/" className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow" aria-label="Back">‹</Link>
+        {batch.level && <span className="absolute left-16 top-[22px] rounded-full bg-black/65 px-3 py-1.5 text-xs font-bold text-white">{batch.level}</span>}
         {approved && <div className="absolute right-4 top-4 rounded-2xl bg-white px-3 py-1.5 text-right shadow"><p className="text-[10px] text-muted">Your code</p><p className="font-mono text-sm font-bold tracking-wider text-evol">{reg.code}</p></div>}
         <div className="absolute inset-x-5 bottom-4 text-white">
-          <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-evol">{batch.category}</span>{batch.level && <span className="ml-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">{batch.level}</span>}
+          <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-evol">{batch.category}</span>
           <h1 className="mt-1.5 text-[24px] font-extrabold leading-tight">{batch.course_title}</h1>
         </div>
       </div>
