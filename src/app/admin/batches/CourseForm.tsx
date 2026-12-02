@@ -8,8 +8,9 @@ import { siteAssetUrl } from "@/components/HomeBlocks";
 export type CourseRow = {
   id?: string; name: string; course_title: string; description: string | null; category: string; duration_label: string | null;
   price_inr: number; seats: number; starts_on: string | null; project_due_on: string | null; registration_open: boolean; is_published: boolean; banner_path: string | null;
+  learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null;
 };
-export const BLANK: CourseRow = { name: "", course_title: "", description: "", category: "Electronics", duration_label: "6 days · live online", price_inr: 99, seats: 100, starts_on: null, project_due_on: null, registration_open: true, is_published: true, banner_path: null };
+export const BLANK: CourseRow = { name: "", course_title: "", description: "", category: "Electronics", duration_label: "6 days · live online", price_inr: 99, seats: 100, starts_on: null, project_due_on: null, registration_open: true, is_published: true, banner_path: null, learn_points: "", includes: "", prizes: "", who_for: "", requirements: "" };
 export const CATEGORIES = ["Electronics", "Drones", "Robotics", "IoT", "Embedded", "Programming", "Other"];
 
 async function shrinkBanner(file: File): Promise<Blob> {
@@ -53,6 +54,8 @@ export function CourseForm({ course }: { course: CourseRow }) {
         price_inr: Number(f.get("price_inr")), seats: Number(f.get("seats")),
         starts_on: String(f.get("starts_on") ?? "") || null, project_due_on: String(f.get("project_due_on") ?? "") || null,
         registration_open: f.get("registration_open") === "on", is_published: f.get("is_published") === "on", banner_path,
+        learn_points: String(f.get("learn_points") ?? "").trim() || null, includes: String(f.get("includes") ?? "").trim() || null,
+        prizes: String(f.get("prizes") ?? "").trim() || null, who_for: String(f.get("who_for") ?? "").trim() || null, requirements: String(f.get("requirements") ?? "").trim() || null,
       };
       const { error } = isNew ? await sb.from("batches").insert(row) : await sb.from("batches").update(row).eq("id", course.id!);
       if (error) throw error;
@@ -72,6 +75,11 @@ export function CourseForm({ course }: { course: CourseRow }) {
       <div><label className="label">Course title (what learners see)</label><input className="input" name="course_title" required minLength={3} maxLength={80} defaultValue={course.course_title} placeholder="GenesisX: Build and fly your first drone" /></div>
       <div><label className="label">Batch name</label><input className="input" name="name" required maxLength={60} defaultValue={course.name} placeholder="Batch 1" /></div>
       <div className="sm:col-span-2"><label className="label">Description</label><textarea className="input" name="description" rows={3} maxLength={600} defaultValue={course.description ?? ""} placeholder="What will they learn and build?" /></div>
+      <div className="sm:col-span-2"><label className="label">What you’ll learn <span className="font-normal text-muted">(one point per line)</span></label><textarea className="input" name="learn_points" rows={5} maxLength={1500} defaultValue={course.learn_points ?? ""} placeholder={"Read a circuit diagram\nBuild an LED + sensor project\nProgram a microcontroller"} /></div>
+      <div className="sm:col-span-2"><label className="label">What you receive <span className="font-normal text-muted">(one per line; leave empty for the Evol defaults)</span></label><textarea className="input" name="includes" rows={4} maxLength={1500} defaultValue={course.includes ?? ""} placeholder={"Live classes with recordings\nCertificate of completion from Evol\nPlacement cheat sheet"} /></div>
+      <div className="sm:col-span-2"><label className="label">Prizes &amp; rewards <span className="font-normal text-muted">(one per line)</span></label><textarea className="input" name="prizes" rows={3} maxLength={1500} defaultValue={course.prizes ?? ""} placeholder={"Best project wins a free component kit\nTop 3 projects featured on Evol"} /></div>
+      <div className="sm:col-span-2"><label className="label">Who it’s for</label><textarea className="input" name="who_for" rows={2} maxLength={600} defaultValue={course.who_for ?? ""} placeholder="First-years and beginners. No prior experience needed." /></div>
+      <div className="sm:col-span-2"><label className="label">What you need <span className="font-normal text-muted">(one per line)</span></label><textarea className="input" name="requirements" rows={3} maxLength={800} defaultValue={course.requirements ?? ""} placeholder={"A phone or laptop with internet\nNo components needed for the first 3 days"} /></div>
       <div><label className="label">Category</label><select className="input" name="category" defaultValue={course.category}>{[...new Set([...CATEGORIES, course.category])].map((c) => <option key={c}>{c}</option>)}</select></div>
       <div><label className="label">Duration label</label><input className="input" name="duration_label" maxLength={60} defaultValue={course.duration_label ?? ""} placeholder="6 days · live online" /></div>
       <div><label className="label">Price (₹)</label><input className="input" type="number" name="price_inr" min={0} defaultValue={course.price_inr} required /></div>

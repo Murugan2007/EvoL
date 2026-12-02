@@ -7,13 +7,62 @@ import { resubmitRegistration, submitProject } from "@/app/actions";
 import { siteAssetUrl } from "@/components/HomeBlocks";
 import { CATEGORY_EMOJI } from "@/components/CourseCard";
 
+const lines = (t: string | null | undefined) => (t ?? "").split(/\r?\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean).slice(0, 12);
+const DEFAULT_INCLUDES = ["Live online classes by Evol", "Certificate of completion from Evol, verifiable with a QR code", "Placement cheat sheet (electronics & IoT)", "Feedback on your mini project"];
+
+function About({ batch, seats, approved }: { batch: { learn_points: string | null; includes: string | null; prizes: string | null; who_for: string | null; requirements: string | null; starts_on: string | null; duration_label: string | null; price_inr: number; seats: number }; seats: number | null; approved: boolean }) {
+  const learn = lines(batch.learn_points), inc = lines(batch.includes), prizes = lines(batch.prizes), need = lines(batch.requirements);
+  const receive = inc.length ? inc : DEFAULT_INCLUDES;
+  const facts: [string, string][] = [
+    ["Duration", batch.duration_label ?? "Live online"],
+    ["Starts", batch.starts_on ? new Date(batch.starts_on).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Soon"],
+    ["Fee", `₹${batch.price_inr}`],
+    ["Seats", typeof seats === "number" ? `${Math.max(seats, 0)} left` : `${batch.seats}`],
+  ];
+  const body = (
+    <div className="space-y-5">
+      <div className="grid grid-cols-4 gap-2">
+        {facts.map(([k, v]) => <div key={k} className="rounded-2xl border border-line bg-white p-2.5 text-center"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted">{k}</p><p className="mt-0.5 text-[13px] font-extrabold leading-tight">{v}</p></div>)}
+      </div>
+      {learn.length > 0 && (
+        <div>
+          <h3 className="mb-2 text-lg font-bold tracking-tight">What you’ll learn</h3>
+          <ul className="space-y-2 rounded-[22px] border border-line bg-white p-4 shadow-sm">
+            {learn.map((l) => <li key={l} className="flex items-start gap-2.5 text-[15px] leading-snug"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-tint text-xs font-bold text-evol">✓</span>{l}</li>)}
+          </ul>
+        </div>
+      )}
+      <div>
+        <h3 className="mb-2 text-lg font-bold tracking-tight">What you receive</h3>
+        <div className="grid gap-2">
+          {receive.map((l, i) => <div key={l} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tint text-lg">{["🎥", "🎓", "📄", "🛠️", "⭐", "🤝"][i % 6]}</span><p className="text-sm font-medium leading-snug">{l}</p></div>)}
+        </div>
+      </div>
+      {prizes.length > 0 && (
+        <div className="rounded-[22px] bg-gradient-to-br from-[#7a1519] to-[#d91f26] p-4 text-white">
+          <h3 className="text-lg font-bold">🏆 Prizes &amp; rewards</h3>
+          <ul className="mt-2 space-y-1.5 text-sm">{prizes.map((l) => <li key={l} className="flex gap-2"><span>•</span>{l}</li>)}</ul>
+        </div>
+      )}
+      {batch.who_for && <div><h3 className="mb-1 text-lg font-bold tracking-tight">Who it’s for</h3><p className="text-[15px] leading-relaxed">{batch.who_for}</p></div>}
+      {need.length > 0 && (
+        <div><h3 className="mb-2 text-lg font-bold tracking-tight">What you need</h3>
+          <ul className="space-y-1.5 text-[15px]">{need.map((l) => <li key={l} className="flex gap-2"><span className="text-evol">›</span>{l}</li>)}</ul></div>
+      )}
+    </div>
+  );
+  return approved
+    ? <details className="rounded-2xl border border-line bg-white p-3"><summary className="cursor-pointer font-semibold">About this course</summary><div className="mt-3">{body}</div></details>
+    : body;
+}
+
 export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const [profile, { data: batch }] = await Promise.all([
     getProfile(),
-    supabase.from("batches").select("id,name,course_title,description,category,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published")
+    supabase.from("batches").select("id,name,course_title,description,category,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published,learn_points,includes,prizes,who_for,requirements")
       .eq("id", id).maybeSingle(),
   ]);
 
@@ -99,6 +148,8 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
       )}
 
       <section className="space-y-4 px-5 pt-5">
+        <About batch={batch} seats={typeof seats === "number" ? seats : null} approved={approved} />
+
         {approved && (
           <div className="rounded-[22px] border border-line bg-white p-4 shadow-sm">
             <p className="font-bold">Your path to the certificate</p>
@@ -134,7 +185,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           </div>
         )}
 
-        {profile && !reg && batch?.registration_open && <Link href={`/register?batch=${batch.id}`} className="btn w-full">Register for ₹{batch.price_inr}</Link>}
+        {!reg && batch?.registration_open && <Link href={`/register?batch=${batch.id}`} className="btn w-full">Register for ₹{batch.price_inr}</Link>}
 
         {reg?.status === "pending" && (
           <div className="card"><span className="chip bg-amber-100 text-amber-800">Under review</span>
