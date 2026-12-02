@@ -60,11 +60,16 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
-  const [profile, { data: batch }] = await Promise.all([
+  const [profile, firstBatch] = await Promise.all([
     getProfile(),
     supabase.from("batches").select("id,name,course_title,description,category,level,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published,learn_points,includes,prizes,who_for,requirements")
       .eq("id", id).maybeSingle(),
   ]);
+  type Extra = { level?: string | null; learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null };
+  // If migrations 0012/0013 haven't been run yet, fall back to the basic columns so the page still opens.
+  const batch = (firstBatch.error
+    ? (await supabase.from("batches").select("id,name,course_title,description,category,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published").eq("id", id).maybeSingle()).data
+    : firstBatch.data) as ((typeof firstBatch)["data"] & Extra) | null;
 
   if (!batch || (!batch.is_published && profile?.role !== "admin")) notFound();
   const regQuery = () => supabase.from("registrations").select("*").eq("user_id", profile!.id).eq("batch_id", batch!.id).maybeSingle();

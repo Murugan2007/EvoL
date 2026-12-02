@@ -15,16 +15,21 @@ const topics = [
   { label: "Certificates", icon: "award", href: "/verify" }, { label: "Shop", icon: "bag", href: "/market" },
 ];
 const COLS = "id,name,course_title,description,category,level,banner_path,duration_label,price_inr,registration_open,is_published";
+// If a newer migration has not been run yet, fall back so courses still show.
+const COLS_BASE = "id,name,course_title,description,category,banner_path,duration_label,price_inr,registration_open,is_published";
 
 export default async function LearnPage({ searchParams }: { searchParams: Promise<{ cat?: string; level?: string }> }) {
   const { cat = "", level = "" } = await searchParams;
   const supabase = await createClient();
-  const [profile, banners, customTiles, { data: batches }] = await Promise.all([
+  const [profile, banners, customTiles, firstTry] = await Promise.all([
     getProfile(),
     getBanners("learn"),
     getTiles(),
     supabase.from("batches").select(COLS).eq("is_published", true).order("created_at", { ascending: false }),
   ]);
+  const batches = firstTry.error
+    ? (await supabase.from("batches").select(COLS_BASE).eq("is_published", true).order("created_at", { ascending: false })).data
+    : firstTry.data;
 
   let regs: { batch_id: string; status: "pending" | "approved" | "rejected" }[] = [];
   if (profile) {
