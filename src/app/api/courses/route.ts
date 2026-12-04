@@ -8,7 +8,11 @@ const load = unstable_cache(
     const q = (cols: string) => sb.from("batches").select(cols).eq("is_published", true).order("created_at", { ascending: false }).limit(12);
     let res = await q("id,course_title,description,category,level,banner_path,duration_label,price_inr,registration_open");
     if (res.error) res = await q("id,course_title,description,category,banner_path,duration_label,price_inr,registration_open"); // migration 0013 not run yet
-    const data = (res.data ?? []) as unknown as { banner_path: string | null }[];
+    const rows = (res.data ?? []) as unknown as { course_title: string; banner_path: string | null; registration_open: boolean }[];
+    // one entry per course: batches of the same course are merged
+    const groups = new Map<string, typeof rows>();
+    for (const r of rows) { const k = r.course_title.trim().toLowerCase(); groups.set(k, [...(groups.get(k) ?? []), r]); }
+    const data = [...groups.values()].map((g) => ({ ...(g.find((b) => b.registration_open) ?? g[0]), banner_path: (g.find((b) => b.banner_path) ?? g[0]).banner_path, batch_count: g.length }));
     return (data ?? []).map((c) => ({ ...c, banner_url: c.banner_path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/site-assets/${c.banner_path}` : null }));
   },
   ["about-courses"],

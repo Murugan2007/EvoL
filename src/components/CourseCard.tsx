@@ -5,12 +5,12 @@ export const CATEGORY_EMOJI: Record<string, string> = { Drones: "🚁", Electron
 
 export type CourseCardData = {
   id: string; course_title: string; name: string; category: string; level?: string | null; description: string | null; banner_path: string | null;
-  duration_label: string | null; price_inr: number; registration_open: boolean; seats_left?: number | null;
+  duration_label: string | null; price_inr: number; registration_open: boolean; seats_left?: number | null; batch_count?: number;
 };
 
 export function CourseCard({ c, status }: { c: CourseCardData; status?: "approved" | "pending" | "rejected" | null }) {
   const img = siteAssetUrl(c.banner_path);
-  const label = status === "approved" ? "Open course ›" : status === "pending" ? "Under review" : status === "rejected" ? "Needs a fix ›" : c.registration_open ? (c.price_inr === 0 ? "Join free" : `Join · ₹${c.price_inr}`) : "Registration closed";
+  const label = status === "approved" ? "Open course ›" : status === "pending" ? "Under review" : status === "rejected" ? "Needs a fix ›" : c.registration_open ? ((c.batch_count ?? 1) > 1 ? `${c.batch_count} batches ›` : c.price_inr === 0 ? "Join free" : `Join · ₹${c.price_inr}`) : "Registration closed";
   const tone = status === "approved" ? "bg-evol text-white" : status === "pending" ? "bg-amber-100 text-amber-800" : c.registration_open || status === "rejected" ? "bg-evol text-white" : "bg-line text-muted";
   return (
     <Link href={`/course/${c.id}`} className="block overflow-hidden rounded-[22px] border border-line bg-white shadow-sm transition active:scale-[.99]">
@@ -26,7 +26,7 @@ export function CourseCard({ c, status }: { c: CourseCardData; status?: "approve
         <h3 className="text-[17px] font-extrabold leading-tight">{c.course_title}</h3>
         {c.description && <p className="line-clamp-2 text-sm text-muted">{c.description}</p>}
         <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-muted">{c.duration_label ?? c.name}</span>
+          <span className="text-xs text-muted">{(c.batch_count ?? 1) > 1 ? `${c.batch_count} batches · ${c.duration_label ?? "live online"}` : (c.duration_label ?? c.name)}</span>
           <span className={`rounded-full px-3.5 py-1.5 text-sm font-bold ${tone}`}>{label}</span>
         </div>
       </div>

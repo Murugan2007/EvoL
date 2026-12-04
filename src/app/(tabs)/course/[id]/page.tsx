@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { joinFreeCourse, resubmitRegistration, submitProject } from "@/app/actions";
+import { courseKey } from "@/lib/courses";
 import { ShareButton } from "@/components/ShareButton";
 import { siteAssetUrl } from "@/components/HomeBlocks";
 import { CATEGORY_EMOJI } from "@/components/CourseCard";
@@ -74,6 +75,14 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
     : firstBatch.data) as ((typeof firstBatch)["data"] & Extra) | null;
 
   if (!batch || (!batch.is_published && profile?.role !== "admin")) notFound();
+
+  // Other batches of this same course (same title), shown as a picker.
+  const { data: sameTitle } = await supabase.from("batches").select("id,name,course_title,starts_on,price_inr,registration_open,banner_path").eq("is_published", true).order("created_at", { ascending: true });
+  const siblings = (sameTitle ?? []).filter((b) => courseKey(b.course_title) === courseKey(batch.course_title));
+  const siblingSeats = new Map(await Promise.all(siblings.map(async (b) => [b.id, (await supabase.rpc("seats_left", { p_batch_id: b.id })).data as number | null] as const)));
+  const heroBanner = batch.banner_path ?? siblings.find((b) => b.banner_path)?.banner_path ?? null;
+  const { data: myRegs } = profile ? await supabase.from("registrations").select("batch_id").eq("user_id", profile.id) : { data: [] };
+  const myBatchIds = new Set((myRegs ?? []).map((r) => r.batch_id));
   const regQuery = () => supabase.from("registrations").select("*").eq("user_id", profile!.id).eq("batch_id", batch!.id).maybeSingle();
   const [{ data: seats }, first_reg] = await Promise.all([
     batch ? supabase.rpc("seats_left", { p_batch_id: batch.id }) : Promise.resolve({ data: null }),
@@ -120,8 +129,8 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
 
   return (
     <>
-      <div className="relative h-44 bg-gradient-to-br from-[#7a1519] to-[#d91f26]" style={siteAssetUrl(batch.banner_path) ? { background: `url(${siteAssetUrl(batch.banner_path)}) center/cover` } : undefined}>
-        {!batch.banner_path && <span className="absolute inset-0 flex items-center justify-center text-7xl opacity-90">{CATEGORY_EMOJI[batch.category] ?? "🎓"}</span>}
+      <div className="relative h-44 bg-gradient-to-br from-[#7a1519] to-[#d91f26]" style={siteAssetUrl(heroBanner) ? { background: `url(${siteAssetUrl(heroBanner)}) center/cover` } : undefined}>
+        {!heroBanner && <span className="absolute inset-0 flex items-center justify-center text-7xl opacity-90">{CATEGORY_EMOJI[batch.category] ?? "🎓"}</span>}
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
         <Link href="/" className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow" aria-label="Back">‹</Link>
         {batch.level && <span className="absolute left-16 top-[22px] rounded-full bg-black/65 px-3 py-1.5 text-xs font-bold text-white">{batch.level}</span>}
@@ -133,6 +142,29 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         </div>
       </div>
       {batch.description && <p className="mx-5 mt-4 text-[15px] leading-relaxed">{batch.description}</p>}
+
+      {siblings.length > 1 && (
+        <section className="mt-4">
+          <h2 className="mx-5 mb-2 text-lg font-bold tracking-tight">Choose your batch</h2>
+          <div className="scroll-row flex gap-2.5 overflow-x-auto px-5">
+            {siblings.map((b) => {
+              const left = siblingSeats.get(b.id);
+              const here = b.id === batch.id;
+              return (
+                <Link key={b.id} href={`/course/${b.id}`} replace scroll={false} aria-current={here ? "page" : undefined}
+                  className={`w-40 shrink-0 rounded-2xl border p-3 ${here ? "border-evol bg-tint" : "border-line bg-white"}`}>
+                  <p className="font-extrabold leading-tight">{b.name}</p>
+                  <p className="mt-0.5 text-xs text-muted">{b.starts_on ? `Starts ${new Date(b.starts_on).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "Dates soon"}</p>
+                  <p className="mt-1.5 text-sm font-bold">{b.price_inr === 0 ? "Free" : `₹${b.price_inr}`}</p>
+                  <p className={`text-[11px] font-semibold ${!b.registration_open || left === 0 ? "text-muted" : "text-evol"}`}>
+                    {myBatchIds.has(b.id) ? "✓ You’re in" : !b.registration_open ? "Closed" : left === 0 ? "Full" : typeof left === "number" ? `${left} seats left` : "Open"}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {batch && (
         <section className="mx-5 mt-4 rounded-[26px] bg-maroon p-4 text-white shadow-[0_10px_30px_-12px_rgba(122,21,25,.6)]">

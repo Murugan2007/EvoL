@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icons";
 import { CourseCard, type CourseCardData } from "@/components/CourseCard";
 import { LEVELS } from "@/components/CourseCard";
 import { BannerRow, TileRow, type Banner, type Tile } from "@/components/HomeBlocks";
+import { courseKey, groupByCourse } from "@/lib/courses";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
 import { avatarUrl } from "@/lib/certificate";
@@ -46,7 +47,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const all = (batches ?? []) as CourseCardData[];
   // a hidden course the learner is already in should still be reachable
   const mine = all.filter((b) => statusOf.has(b.id));
-  const exploreAll = all.filter((b) => !statusOf.has(b.id));
+  // One card per course: batches of the same course are grouped, and a course you are already in is not offered again.
+  const myKeys = new Set(mine.map((b) => courseKey(b.course_title)));
+  const exploreAll: CourseCardData[] = groupByCourse(all.filter((b) => !statusOf.has(b.id) && !myKeys.has(courseKey(b.course_title)))).map((g) => {
+    const open = g.find((b) => b.registration_open) ?? g[0];
+    return { ...open, banner_path: open.banner_path ?? g.find((b) => b.banner_path)?.banner_path ?? null, batch_count: g.length };
+  });
   const cats = [...new Set(exploreAll.map((b) => b.category).filter(Boolean))] as string[];
   const levels = LEVELS.filter((l) => exploreAll.some((b) => b.level === l));
   const explore = exploreAll.filter((b) => (!cat || b.category === cat) && (!level || b.level === level));
