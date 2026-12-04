@@ -272,3 +272,12 @@ export async function removeEnrolment(formData: FormData) {
   revalidatePath("/admin", "layout");
   redirect(error ? `/admin/learners/${id}?error=${encodeURIComponent(error.message)}` : "/admin/learners?done=Removed from the course.");
 }
+
+export async function setTemplateCourse(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const course = String(formData.get("batch_id") ?? "");
+  const { error } = await supabase.rpc("set_template_course", { p_id: String(formData.get("id")), p_batch: course || null });
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/templates${error ? `?error=${encodeURIComponent(error.message)}` : ""}`);
+}

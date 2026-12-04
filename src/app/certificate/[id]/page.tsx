@@ -18,7 +18,12 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
 
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://evolindia.vercel.app").replace(/\/$/, "");
   const qr = await QRCode.toString(`${site}/verify/${certId}`, { type: "svg", margin: 0, color: { dark: "#7a1519", light: "#0000" } });
-  const { data: tpl } = await supabase.from("certificate_templates").select(TEMPLATE_COLS).eq("is_active", true).maybeSingle();
+  // The course's own design if it has one, otherwise the default design.
+  const { data: batchId } = await supabase.rpc("certificate_batch", { p_cert_id: certId });
+  let tpl = null;
+  if (typeof batchId === "string") tpl = (await supabase.from("certificate_templates").select(TEMPLATE_COLS).eq("is_active", true).eq("batch_id", batchId).maybeSingle()).data;
+  if (!tpl) tpl = (await supabase.from("certificate_templates").select(TEMPLATE_COLS).eq("is_active", true).is("batch_id", null).maybeSingle()).data;
+  if (!tpl) tpl = (await supabase.from("certificate_templates").select(TEMPLATE_COLS).eq("is_active", true).limit(1).maybeSingle()).data; // 0014 not run: any active template
   if (tpl) {
     const qrPng = await QRCode.toDataURL(`${site}/verify/${certId}`, { margin: 1, width: 600, color: { dark: "#000000", light: "#ffffff" } });
     return (

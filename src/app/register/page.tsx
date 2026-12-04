@@ -19,6 +19,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   if (!batch || !batch.registration_open) {
     return <main className="mx-auto max-w-md px-5 py-10"><p>Registration isn&apos;t open right now.</p><Link href="/" className="text-evol">‹ Back</Link></main>;
   }
+  if (batch.price_inr === 0) redirect(`/course/${batch.id}`); // free courses join with one tap on the course page
   const { data: existing } = await supabase.from("registrations").select("id").eq("batch_id", batch.id).maybeSingle();
   if (existing) redirect(`/course/${batch.id}`);
   const { data: seats } = await supabase.rpc("seats_left", { p_batch_id: batch.id });

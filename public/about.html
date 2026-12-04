@@ -471,7 +471,7 @@ footer p { color: var(--mute); font-size: 0.95rem; }
         '<span class="cat">' + esc(c.category) + '</span></div><div class="bd"><h3>' + esc(c.course_title) + '</h3>' +
         (c.description ? '<p>' + esc(c.description) + '</p>' : '') +
         '<div class="ft"><span>' + esc(c.duration_label || '') + '</span><span class="go' + (c.registration_open ? '' : ' off') + '">' +
-        (c.registration_open ? 'Join \u00B7 \u20B9' + esc(c.price_inr) : 'Closed') + '</span></div></div></a>';
+        (c.registration_open ? (Number(c.price_inr) === 0 ? 'Join free' : 'Join \u00B7 \u20B9' + esc(c.price_inr)) : 'Closed') + '</span></div></div></a>';
     }).join('');
   }).catch(function () { box.innerHTML = '<p class="mute">Open the app to see our courses.</p>'; });
 })();

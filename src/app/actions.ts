@@ -29,3 +29,15 @@ export async function resubmitRegistration(formData: FormData) {
   const b = String(formData.get("batch") ?? "");
   redirect(/^[0-9a-f-]{36}$/i.test(b) ? `/register?batch=${b}` : "/register");
 }
+
+/** One-tap join for free courses. The database checks that the course really is free, open and has seats. */
+export async function joinFreeCourse(formData: FormData) {
+  const supabase = await createClient();
+  const batch = String(formData.get("batch") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(batch)) redirect("/");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/course/${batch}`)}`);
+  const { error } = await supabase.rpc("join_free_course", { p_batch: batch });
+  revalidatePath("/", "layout");
+  redirect(`/course/${batch}${error ? `?error=${encodeURIComponent(error.message)}` : ""}`);
+}

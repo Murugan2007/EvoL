@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { Icon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
-import { resubmitRegistration, submitProject } from "@/app/actions";
+import { joinFreeCourse, resubmitRegistration, submitProject } from "@/app/actions";
+import { ShareButton } from "@/components/ShareButton";
 import { siteAssetUrl } from "@/components/HomeBlocks";
 import { CATEGORY_EMOJI } from "@/components/CourseCard";
 
@@ -16,7 +17,7 @@ function About({ batch, seats, approved }: { batch: { learn_points: string | nul
   const facts: [string, string][] = [
     ["Duration", batch.duration_label ?? "Live online"],
     ["Starts", batch.starts_on ? new Date(batch.starts_on).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Soon"],
-    ["Fee", `₹${batch.price_inr}`],
+    ["Fee", batch.price_inr === 0 ? "Free" : `₹${batch.price_inr}`],
     ["Seats", typeof seats === "number" ? `${Math.max(seats, 0)} left` : `${batch.seats}`],
   ];
   const body = (
@@ -56,8 +57,9 @@ function About({ batch, seats, approved }: { batch: { learn_points: string | nul
     : body;
 }
 
-export default async function CoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
+  const { error: joinError } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
   const [profile, firstBatch] = await Promise.all([
@@ -123,6 +125,7 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
         <Link href="/" className="absolute left-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl shadow" aria-label="Back">‹</Link>
         {batch.level && <span className="absolute left-16 top-[22px] rounded-full bg-black/65 px-3 py-1.5 text-xs font-bold text-white">{batch.level}</span>}
+        {!approved && <div className="absolute right-4 top-4"><ShareButton title={batch.course_title} path={`/course/${batch.id}`} free={batch.price_inr === 0} /></div>}
         {approved && <div className="absolute right-4 top-4 rounded-2xl bg-white px-3 py-1.5 text-right shadow"><p className="text-[10px] text-muted">Your code</p><p className="font-mono text-sm font-bold tracking-wider text-evol">{reg.code}</p></div>}
         <div className="absolute inset-x-5 bottom-4 text-white">
           <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-evol">{batch.category}</span>
@@ -146,8 +149,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
             </div>
           ) : (
             <div className="mt-4 flex items-center justify-between">
-              <p className="text-sm"><b className="text-2xl">₹{batch.price_inr}</b> <span className="text-white/60">course fee</span></p>
-              {batch.registration_open && !reg && <Link href={`/register?batch=${batch.id}`} className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-evol">Register</Link>}
+              <p className="text-sm">{batch.price_inr === 0 ? <b className="text-2xl">Free</b> : <><b className="text-2xl">₹{batch.price_inr}</b> <span className="text-white/60">course fee</span></>}</p>
+              {batch.registration_open && !reg && (batch.price_inr === 0
+                ? <form action={joinFreeCourse}><input type="hidden" name="batch" value={batch.id} /><button className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-evol">Join free</button></form>
+                : <Link href={`/register?batch=${batch.id}`} className="rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-evol">Register</Link>)}
             </div>
           )}
         </section>
@@ -191,7 +196,10 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
           </div>
         )}
 
-        {!reg && batch?.registration_open && <Link href={`/register?batch=${batch.id}`} className="btn w-full">Register for ₹{batch.price_inr}</Link>}
+        {joinError && <p className="rounded-xl bg-red-50 p-3 text-sm font-medium text-evol" role="alert">{joinError}</p>}
+        {!reg && batch?.registration_open && (batch.price_inr === 0
+          ? <form action={joinFreeCourse}><input type="hidden" name="batch" value={batch.id} /><button className="btn w-full">Join free</button></form>
+          : <Link href={`/register?batch=${batch.id}`} className="btn w-full">Register for ₹{batch.price_inr}</Link>)}
 
         {reg?.status === "pending" && (
           <div className="card"><span className="chip bg-amber-100 text-amber-800">Under review</span>

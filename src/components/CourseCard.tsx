@@ -10,7 +10,7 @@ export type CourseCardData = {
 
 export function CourseCard({ c, status }: { c: CourseCardData; status?: "approved" | "pending" | "rejected" | null }) {
   const img = siteAssetUrl(c.banner_path);
-  const label = status === "approved" ? "Open course ›" : status === "pending" ? "Under review" : status === "rejected" ? "Needs a fix ›" : c.registration_open ? `Join · ₹${c.price_inr}` : "Registration closed";
+  const label = status === "approved" ? "Open course ›" : status === "pending" ? "Under review" : status === "rejected" ? "Needs a fix ›" : c.registration_open ? (c.price_inr === 0 ? "Join free" : `Join · ₹${c.price_inr}`) : "Registration closed";
   const tone = status === "approved" ? "bg-evol text-white" : status === "pending" ? "bg-amber-100 text-amber-800" : c.registration_open || status === "rejected" ? "bg-evol text-white" : "bg-line text-muted";
   return (
     <Link href={`/course/${c.id}`} className="block overflow-hidden rounded-[22px] border border-line bg-white shadow-sm transition active:scale-[.99]">

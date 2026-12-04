@@ -83,7 +83,7 @@ export function CourseForm({ course }: { course: CourseRow }) {
       <div><label className="label">Category</label><select className="input" name="category" defaultValue={course.category}>{[...new Set([...CATEGORIES, course.category])].map((c) => <option key={c}>{c}</option>)}</select></div>
       <div><label className="label">Level</label><select className="input" name="level" defaultValue={course.level ?? ""}><option value="">No label</option>{["Foundation", "Basics", "Intermediate", "Advanced"].map((l) => <option key={l}>{l}</option>)}</select></div>
       <div><label className="label">Duration label</label><input className="input" name="duration_label" maxLength={60} defaultValue={course.duration_label ?? ""} placeholder="6 days · live online" /></div>
-      <div><label className="label">Price (₹)</label><input className="input" type="number" name="price_inr" min={0} defaultValue={course.price_inr} required /></div>
+      <div><label className="label">Price (₹) <span className="font-normal text-muted">· 0 = free, joins with one tap</span></label><input className="input" type="number" name="price_inr" min={0} defaultValue={course.price_inr} required /></div>
       <div><label className="label">Seats</label><input className="input" type="number" name="seats" min={1} defaultValue={course.seats} required /></div>
       <div><label className="label">Starts</label><input className="input" type="date" name="starts_on" defaultValue={course.starts_on ?? ""} /></div>
       <div><label className="label">Project due</label><input className="input" type="date" name="project_due_on" defaultValue={course.project_due_on ?? ""} /></div>
