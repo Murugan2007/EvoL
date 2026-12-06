@@ -62,7 +62,6 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   );
   const first = profile?.full_name?.split(" ")[0];
   const photo = avatarUrl(profile?.avatar_path);
-  const hasApproved = regs.some((r) => r.status === "approved");
 
   return (
     <>
@@ -103,14 +102,6 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
             <h2 className="mb-2.5 text-lg font-extrabold tracking-tight">My courses</h2>
             <div className="space-y-3">{mine.map((c) => <CourseCard key={c.id} c={c} status={statusOf.get(c.id)} />)}</div>
           </div>
-        )}
-
-        {hasApproved && (
-          <Link href="/cheatsheet" className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3.5 shadow-sm">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-tint text-evol"><Icon name="doc" className="h-5 w-5" /></span>
-            <span className="flex-1"><b className="block leading-tight">Placement cheat sheet</b><span className="text-xs text-muted">Formulas, protocols and interview questions · save as PDF</span></span>
-            <Icon name="chevron" className="h-4 w-4 text-muted" />
-          </Link>
         )}
 
         <div>

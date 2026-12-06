@@ -65,10 +65,10 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const supabase = await createClient();
   const [profile, firstBatch] = await Promise.all([
     getProfile(),
-    supabase.from("batches").select("id,name,course_title,description,category,level,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published,learn_points,includes,prizes,who_for,requirements")
+    supabase.from("batches").select("id,name,course_title,description,category,level,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published,learn_points,includes,prizes,who_for,requirements,resource_title,resource_path")
       .eq("id", id).maybeSingle(),
   ]);
-  type Extra = { level?: string | null; learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null };
+  type Extra = { resource_title?: string | null; resource_path?: string | null; level?: string | null; learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null };
   // If migrations 0012/0013 haven't been run yet, fall back to the basic columns so the page still opens.
   const batch = (firstBatch.error
     ? (await supabase.from("batches").select("id,name,course_title,description,category,banner_path,duration_label,price_inr,seats,starts_on,project_due_on,registration_open,is_published").eq("id", id).maybeSingle()).data
@@ -175,7 +175,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
           {approved ? (
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               <a href={next?.join_link ?? "#classes"} {...(next?.join_link ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={tile}>Today&apos;s class<Icon name="play" className="h-5 w-5 self-end text-evol" /></a>
-              <Link href="/cheatsheet" className={tile}>Placement cheat sheet<span className="flex items-center justify-between text-[10px] font-medium text-muted">Open &amp; save PDF<Icon name="doc" className="h-5 w-5 text-evol" /></span></Link>
+              {batch.resource_path && <a href={batch.resource_path === "builtin" ? "/cheatsheet" : `/course/${batch.id}/resource`} className={tile}>{batch.resource_title ?? "Course resource"}<span className="flex items-center justify-between text-[10px] font-medium text-muted">Open &amp; save PDF<Icon name="doc" className="h-5 w-5 text-evol" /></span></a>}
               <a href="#project" className={tile}>Mini project<Icon name="flag" className="h-5 w-5 self-end text-evol" /></a>
               <a href="#certificate" className={tile}>Certificate<Icon name="award" className="h-5 w-5 self-end text-evol" /></a>
             </div>

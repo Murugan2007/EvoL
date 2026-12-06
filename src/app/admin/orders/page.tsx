@@ -8,7 +8,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const supabase = await createClient();
   const [{ data: items }, { data: orders }, { data: makers }] = await Promise.all([
     supabase.from("order_items").select("id,order_id,title,price_inr,qty,status,maker_id").order("id", { ascending: false }).limit(300),
-    supabase.from("orders").select("id,buyer_name,phone,address,note,created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("orders").select("id,buyer_name,phone,address,note,created_at").order("created_at", { ascending: false }).limit(300),
     supabase.from("maker_applications").select("user_id,display_name").eq("status", "approved"),
   ]);
   const names = new Map((makers ?? []).map((m) => [m.user_id, m.display_name]));

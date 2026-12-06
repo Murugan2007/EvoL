@@ -2,8 +2,8 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { enrolLearners, movePending, removePending } from "../actions";
 
-export default async function LearnersPage({ searchParams }: { searchParams: Promise<{ error?: string; done?: string }> }) {
-  const { error, done } = await searchParams;
+export default async function LearnersPage({ searchParams }: { searchParams: Promise<{ error?: string; done?: string; q?: string }> }) {
+  const { error, done, q = "" } = await searchParams;
   const supabase = await createClient();
   const [{ data: batches }, { data: pending }] = await Promise.all([
     supabase.from("batches").select("id,name").order("created_at", { ascending: false }),
@@ -11,11 +11,18 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
   ]);
   const { data } = await supabase
     .from("registrations")
-    .select("id,code,full_name,phone,college,utr,decided_at,batch_id")
+    .select("id,user_id,code,full_name,phone,college,decided_at,batch_id")
     .eq("status", "approved")
-    .order("decided_at", { ascending: true });
+    .order("decided_at", { ascending: true })
+    .limit(5000);
 
   const courseName = new Map((batches ?? []).map((b) => [b.id, b.name]));
+  // one row per person; their courses listed inside
+  type Reg = NonNullable<typeof data>[number];
+  const people = new Map<string, Reg[]>();
+  for (const r of data ?? []) people.set(r.user_id, [...(people.get(r.user_id) ?? []), r]);
+  const needle = q.trim().toLowerCase();
+  const rows = [...people.values()].filter((regs) => !needle || regs.some((r) => [r.full_name, r.code, r.phone, r.college ?? ""].join(" ").toLowerCase().includes(needle)));
 
   return (
     <div className="space-y-4">
@@ -45,24 +52,31 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
             ))}
           </ul></details>
       )}
-      <p className="text-sm text-muted">{data?.length ?? 0} approved learners. Ask them to rename themselves to <b className="text-ink">CODE - FirstName</b> when joining.</p>
+      <form className="flex gap-2"><input name="q" defaultValue={q} placeholder="Search name, code, phone or college" className="input flex-1" /><button className="btn btn-sm">Search</button></form>
+      <p className="text-sm text-muted">{people.size} learners · {(data ?? []).length} course enrolments. Ask them to rename themselves to <b className="text-ink">CODE - FirstName</b> when joining.</p>
       <div className="card overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="border-b border-line text-xs uppercase tracking-wider text-muted">
-            <tr><th className="p-3">Code</th><th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">College</th><th className="p-3">Course</th><th className="p-3"></th></tr>
+            <tr><th className="p-3">Name</th><th className="p-3">Phone</th><th className="p-3">College</th><th className="p-3">Courses (code)</th></tr>
           </thead>
           <tbody>
-            {(data ?? []).map((r) => (
-              <tr key={r.id} className="border-b border-line last:border-0">
-                <td className="p-3 font-mono font-bold tracking-widest text-evol">{r.code}</td>
-                <td className="p-3 font-medium">{r.full_name}</td>
-                <td className="p-3">{r.phone}</td>
-                <td className="p-3 text-muted">{r.college ?? "—"}</td>
-                <td className="p-3 text-xs text-muted">{courseName.get(r.batch_id)}</td>
-                <td className="p-3"><Link href={`/admin/learners/${r.id}`} className="font-semibold text-evol">Edit ›</Link></td>
+            {rows.map((regs) => (
+              <tr key={regs[0].user_id} className="border-b border-line align-top last:border-0">
+                <td className="p-3 font-medium">{regs[0].full_name}</td>
+                <td className="p-3">{regs[0].phone === "0000000000" ? <span className="text-muted">not added</span> : regs[0].phone}</td>
+                <td className="p-3 text-muted">{regs.find((r) => r.college)?.college ?? "—"}</td>
+                <td className="p-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {regs.map((r) => (
+                      <Link key={r.id} href={`/admin/learners/${r.id}`} className="rounded-full border border-line bg-white px-2.5 py-1 text-xs font-semibold hover:border-evol">
+                        {courseName.get(r.batch_id)} · <span className="font-mono tracking-wider text-evol">{r.code}</span> ›
+                      </Link>
+                    ))}
+                  </div>
+                </td>
               </tr>
             ))}
-            {(data ?? []).length === 0 && <tr><td colSpan={6} className="p-4 text-muted">No approved learners yet.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={4} className="p-4 text-muted">{needle ? "No learner matches that search." : "No approved learners yet."}</td></tr>}
           </tbody>
         </table>
       </div>

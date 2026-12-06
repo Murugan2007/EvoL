@@ -16,11 +16,13 @@ export default async function AdminHome() {
     count("maker_applications", "status", "pending"),
     count("products", "status", "pending"),
   ]);
-  const { data: batch } = await supabase.from("batches").select("seats,name").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  // distinct people: someone in two courses is still one learner
+  const { data: approvedRows } = await supabase.from("registrations").select("user_id").eq("status", "approved").limit(10000);
+  const learners = new Set((approvedRows ?? []).map((r) => r.user_id)).size;
 
   const stats = [
     { label: "Payments to review", value: pending, hot: pending > 0 },
-    { label: "Learners approved", value: batch ? `${approved} / ${batch.seats}` : approved },
+    { label: "Learners", value: learners, sub: approved !== learners ? `${approved} course enrolments` : undefined },
     { label: "Projects to review", value: toReview },
     { label: "Certificates issued", value: certs },
     { label: "Maker applications", value: makerApps, hot: makerApps > 0 },
@@ -49,6 +51,7 @@ export default async function AdminHome() {
           <div key={s.label} className="card">
             <p className={`text-3xl font-bold ${s.hot ? "text-evol" : ""}`}>{s.value}</p>
             <p className="mt-1 text-xs text-muted">{s.label}</p>
+            {"sub" in s && s.sub && <p className="text-[11px] text-muted">{s.sub}</p>}
           </div>
         ))}
       </section>

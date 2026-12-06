@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getUserId } from "@/lib/auth";
+import { getProfile } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
 import { PrintButton } from "../certificate/[id]/PrintButton";
 
 export const metadata = { title: "Electronics & IoT placement cheat sheet", robots: { index: false } };
@@ -14,7 +15,16 @@ const Table = ({ head, rows }: { head: string[]; rows: string[][] }) => (
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="mb-1.5 mt-5 break-after-avoid text-[15px] font-extrabold text-evol">{children}</h2>;
 
 export default async function CheatSheet() {
-  if (!(await getUserId())) redirect("/login?next=/cheatsheet");
+  const me = await getProfile();
+  if (!me) redirect("/login?next=/cheatsheet");
+  if (me.role !== "admin") {
+    // only learners of a course that offers this sheet (set in Admin → Courses)
+    const supabase = await createClient();
+    const { data: regs } = await supabase.from("registrations").select("batch_id").eq("user_id", me.id).eq("status", "approved");
+    const ids = (regs ?? []).map((r) => r.batch_id);
+    const { data: offered } = ids.length ? await supabase.from("batches").select("id").in("id", ids).eq("resource_path", "builtin").limit(1) : { data: [] };
+    if (!offered?.length) redirect("/");
+  }
   return (
     <main className="mx-auto max-w-3xl px-4 py-6 text-[13.5px] leading-snug print:max-w-none print:p-0">
       <style>{`@page{size:A4;margin:14mm}@media print{.noprint{display:none!important}h2,table{break-inside:avoid}}`}</style>

@@ -19,14 +19,15 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant execute on functions to anon, authenticated;
 `);
-const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_admin_learner_edit.sql", "0009_notifications.sql", "0010_fix_enrolments.sql", "0011_request_flow.sql", "0012_course_details.sql", "0013_course_level.sql", "0014_template_per_course_free.sql"];
+const files = ["0001_init.sql", "0002_makers_market.sql", "0003_request_kind.sql", "0004_profile_cert_templates.sql", "0005_orders.sql", "0006_home_cms_enrol.sql", "0007_courses.sql", "0008_admin_learner_edit.sql", "0009_notifications.sql", "0010_fix_enrolments.sql", "0011_request_flow.sql", "0012_course_details.sql", "0013_course_level.sql", "0014_template_per_course_free.sql", "0015_course_resources.sql"];
 for (const f of files) await db.exec(read(f));
 await db.exec(read("0006_home_cms_enrol.sql")); // must be safe to run twice
 await db.exec(read("0007_courses.sql"));
 await db.exec(read("0011_request_flow.sql"));
 await db.exec(read("0012_course_details.sql"));
 await db.exec(read("0013_course_level.sql"));
-await db.exec(read("0014_template_per_course_free.sql")); // re-runnable
+await db.exec(read("0014_template_per_course_free.sql"));
+await db.exec(read("0015_course_resources.sql")); // re-runnable
 
 let pass = 0, fail = 0;
 const as = async (uid, role, q) => {
@@ -78,6 +79,20 @@ r = await as(L1, "authenticated", `select public.set_template_course('${await ti
 check("learner cannot assign templates", !r.ok);
 r = await as(ADMIN, "authenticated", `select public.set_template_course('${await tid("Drone")}','${B}')`);
 check("moving a template makes it inactive until activated", r.ok && (await db.query(`select is_active from public.certificate_templates where name='Drone'`)).rows[0].is_active === false);
+
+await db.exec(`insert into storage.objects (bucket_id,name) values ('course-files','sheet.pdf')`);
+await db.exec(`update public.batches set resource_path='sheet.pdf', resource_title='Cheat sheet' where id='${F}'`);
+await db.exec(`update public.batches set registration_open=true where id='${F}'`);
+r = await as(L1, "authenticated", `select name from storage.objects where bucket_id='course-files'`);
+check("enrolled learner can read the course file", r.ok && r.res.rows.length === 1, r.err);
+r = await as(U("33"), "authenticated", `select name from storage.objects where bucket_id='course-files'`);
+check("non-enrolled user cannot read it", r.ok && r.res.rows.length === 0);
+r = await as(null, "anon", `select name from storage.objects where bucket_id='course-files'`);
+check("anonymous cannot read it", !r.ok || r.res.rows.length === 0);
+r = await as(L1, "authenticated", `insert into storage.objects (bucket_id,name) values ('course-files','x.pdf')`);
+check("learners cannot upload course files", !r.ok);
+r = await as(ADMIN, "authenticated", `insert into storage.objects (bucket_id,name) values ('course-files','y.pdf')`);
+check("admin can upload course files", r.ok, r.err);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

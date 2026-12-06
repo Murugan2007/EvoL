@@ -7,7 +7,7 @@ import { siteAssetUrl } from "@/components/HomeBlocks";
 
 export type CourseRow = {
   id?: string; name: string; course_title: string; description: string | null; category: string; duration_label: string | null;
-  price_inr: number; seats: number; starts_on: string | null; project_due_on: string | null; registration_open: boolean; is_published: boolean; banner_path: string | null; level?: string | null;
+  price_inr: number; seats: number; starts_on: string | null; project_due_on: string | null; registration_open: boolean; is_published: boolean; banner_path: string | null; level?: string | null; resource_title?: string | null; resource_path?: string | null;
   learn_points?: string | null; includes?: string | null; prizes?: string | null; who_for?: string | null; requirements?: string | null;
 };
 export const BLANK: CourseRow = { name: "", course_title: "", description: "", category: "Electronics", duration_label: "6 days · live online", price_inr: 99, seats: 100, starts_on: null, project_due_on: null, registration_open: true, is_published: true, banner_path: null, learn_points: "", includes: "", prizes: "", who_for: "", requirements: "" };
@@ -47,12 +47,25 @@ export function CourseForm({ course }: { course: CourseRow }) {
       } else if (f.get("remove_banner") === "on" && banner_path) {
         await sb.storage.from("site-assets").remove([banner_path]); banner_path = null;
       }
+      // Course resource (e.g. placement cheat sheet): an uploaded PDF, or the built-in electronics sheet, or nothing.
+      let resource_path = course.resource_path ?? null;
+      const pdf = f.get("resource_file") as File;
+      if (pdf?.size) {
+        if (pdf.type !== "application/pdf") throw new Error("The resource must be a PDF file.");
+        if (pdf.size > 10 * 1024 * 1024) throw new Error("The PDF is over 10 MB. Please compress it.");
+        const path = `${crypto.randomUUID()}.pdf`;
+        const up = await sb.storage.from("course-files").upload(path, pdf, { contentType: "application/pdf" });
+        if (up.error) throw up.error;
+        resource_path = path; // the old file is kept: other batches of this course may still use it
+      } else if (f.get("resource_builtin") === "on") resource_path = "builtin";
+      else if (f.get("remove_resource") === "on" || resource_path === "builtin") resource_path = null;
       const row = {
         name: String(f.get("name")).trim(), course_title: String(f.get("course_title")).trim(),
         description: String(f.get("description") ?? "").trim() || null, category: String(f.get("category")), level: String(f.get("level") ?? "") || null,
         duration_label: String(f.get("duration_label") ?? "").trim() || null,
         price_inr: Number(f.get("price_inr")), seats: Number(f.get("seats")),
         starts_on: String(f.get("starts_on") ?? "") || null, project_due_on: String(f.get("project_due_on") ?? "") || null,
+        resource_path, resource_title: String(f.get("resource_title") ?? "").trim() || null,
         registration_open: f.get("registration_open") === "on", is_published: f.get("is_published") === "on", banner_path,
         learn_points: String(f.get("learn_points") ?? "").trim() || null, includes: String(f.get("includes") ?? "").trim() || null,
         prizes: String(f.get("prizes") ?? "").trim() || null, who_for: String(f.get("who_for") ?? "").trim() || null, requirements: String(f.get("requirements") ?? "").trim() || null,
@@ -91,6 +104,13 @@ export function CourseForm({ course }: { course: CourseRow }) {
         <label className="label">Banner image <span className="text-muted">(wide photo works best, about 2:1)</span></label>
         <input name="banner" type="file" accept="image/*" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1.5 file:font-semibold file:text-evol" />
         {course.banner_path && <label className="mt-1.5 flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="remove_banner" className="h-4 w-4 accent-[#d91f26]" /> Remove the current banner</label>}
+      </div>
+            <div className="sm:col-span-2 space-y-2 rounded-xl border border-line p-3">
+        <p className="label">Downloadable resource <span className="font-normal text-muted">· only learners of this course see it</span></p>
+        <input className="input" name="resource_title" maxLength={80} defaultValue={course.resource_title ?? ""} placeholder="Title, e.g. Drone placement cheat sheet" />
+        <input name="resource_file" type="file" accept="application/pdf" className="input file:mr-3 file:rounded-lg file:border-0 file:bg-tint file:px-3 file:py-1.5 file:font-semibold file:text-evol" />
+        {course.resource_path && course.resource_path !== "builtin" && <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="remove_resource" className="h-4 w-4 accent-[#d91f26]" /> Remove the current PDF (one is uploaded now)</label>}
+        <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="resource_builtin" defaultChecked={course.resource_path === "builtin"} className="h-4 w-4 accent-[#d91f26]" /> Use Evol’s built-in electronics &amp; IoT cheat sheet instead</label>
       </div>
       <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="registration_open" defaultChecked={course.registration_open} className="h-4 w-4 accent-[#d91f26]" /> Registration open</label>
       <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="is_published" defaultChecked={course.is_published} className="h-4 w-4 accent-[#d91f26]" /> Visible in the app</label>
