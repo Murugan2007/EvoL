@@ -70,5 +70,8 @@ button.is-pending::after {
 button, a { -webkit-tap-highlight-color: transparent; }
 .scroll-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .scroll-row::-webkit-scrollbar { display: none; }
+/* no visible scrollbar on any swipeable row or panel (menus, chips, tables); swiping still works */
+.overflow-x-auto, .overflow-y-auto, .overflow-auto { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.overflow-x-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar, .overflow-auto::-webkit-scrollbar { display: none; }
 .skeleton { background: linear-gradient(90deg, #f3ecec 25%, #faf5f5 37%, #f3ecec 63%); background-size: 400% 100%; animation: evol-shimmer 1.3s ease infinite; }
 @keyframes evol-shimmer { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
