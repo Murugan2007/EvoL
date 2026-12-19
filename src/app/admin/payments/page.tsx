@@ -53,6 +53,9 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
               </div>
 
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt className="text-muted">Expect</dt>
+                <dd className="font-semibold">{typeof r.amount_inr === "number" ? `₹${r.amount_inr}` : "—"}
+                  {r.coupon_code && <span className="chip ml-2 bg-amber-100 text-amber-800">Coupon {r.coupon_code} · −₹{r.discount_inr}</span>}</dd>
                 <dt className="text-muted">UTR</dt>
                 <dd className="font-mono">{r.utr} {dup && <span className="chip ml-1 bg-red-100 text-evol">Duplicate UTR</span>}</dd>
                 <dt className="text-muted">Payer</dt><dd>{r.payer_upi_name}</dd>

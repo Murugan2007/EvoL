@@ -7,13 +7,28 @@ export type Tile = { id: string; label: string; link: string | null; icon_key: s
 export const siteAssetUrl = (path: string | null | undefined) =>
   path ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/site-assets/${path}` : null;
 
-const isExternal = (l: string) => /^https:\/\//.test(l);
+const siteHost = (() => { try { return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://evolindia.vercel.app").host; } catch { return "evolindia.vercel.app"; } })();
+const OWN_HOSTS = new Set([siteHost, "evolindia.vercel.app", "localhost:3000"]);
+
+/** A link to one of our own pages, even when it was typed as a full https:// address, is an in-app link.
+ *  Opening it with target=_blank would launch a second copy of the installed app (the red splash screen). */
+function ownPath(l: string): string | null {
+  if (l.startsWith("/")) return l;
+  try { const u = new URL(l); return OWN_HOSTS.has(u.host) ? u.pathname + u.search + u.hash : null; } catch { return null; }
+}
+const isExternal = (l: string) => /^https:\/\//.test(l) && ownPath(l) === null;
 
 function Wrap({ href, className, style, children }: { href: string | null; className: string; style?: React.CSSProperties; children: React.ReactNode }) {
   if (!href) return <div className={className} style={style}>{children}</div>;
   return isExternal(href)
     ? <a href={href} target="_blank" rel="noopener noreferrer" className={className} style={style}>{children}</a>
-    : <Link href={href} className={className} style={style}>{children}</Link>;
+    : (() => {
+        const path = ownPath(href) ?? href;
+        // /about is a static page outside the React app: a normal navigation is right
+        return path === "/about" || path.endsWith(".html")
+          ? <a href={path} className={className} style={style}>{children}</a>
+          : <Link href={path} className={className} style={style}>{children}</Link>;
+      })();
 }
 
 export function BannerCard({ b }: { b: Banner }) {

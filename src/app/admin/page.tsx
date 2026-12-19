@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { SECTIONS } from "./sections";
 
 export default async function AdminHome() {
   const supabase = await createClient();
@@ -29,25 +30,25 @@ export default async function AdminHome() {
     { label: "Products to review", value: productsPending, hot: productsPending > 0 },
   ];
 
-  const menu = [
-    { href: "/admin/payments", title: "Payments", sub: "Approve or reject registrations, spot duplicate UTRs, generate codes", live: true },
-    { href: "/admin/batches", title: "Courses", sub: "Create and edit courses: banner, description, price, seats, dates", live: true },
-    { href: "/admin/makers", title: "Makers", sub: "Approve or reject maker applications", live: true },
-    { href: "/admin/products", title: "Products", sub: "Review products before they go live in the marketplace", live: true },
-    { href: "/admin/home", title: "Home screen", sub: "Add banners and custom icons to the Learn and Marketplace tabs", live: true },
-    { href: "/admin/orders", title: "Orders", sub: "Marketplace orders: confirm, deliver or step in", live: true },
-    { href: "/admin/learners", title: "Learners", sub: "Approved learners with their unique codes", live: true },
-    { href: "/admin/classes", title: "Classes", sub: "Schedule days and join links", live: true },
-    { href: "/admin/attendance", title: "Attendance", sub: "Paste the meeting report or tick learners; tracks the 50% rule", live: true },
-    { href: "/admin/submissions", title: "Project reviews", sub: "Accept submissions or ask for changes", live: true },
-    { href: "/admin/certificates", title: "Certificates", sub: "Issue to everyone eligible in one tap, open, fix names, revoke", live: true },
-    { href: "/admin/templates", title: "Certificate design", sub: "Upload your certificate PNG and mark where the name goes", live: true },
-  ];
+  const attention = [
+    { href: "/admin/payments", label: "payments to review", n: pending },
+    { href: "/admin/submissions", label: "projects to review", n: toReview },
+    { href: "/admin/makers", label: "maker applications", n: makerApps },
+    { href: "/admin/products", label: "products to review", n: productsPending },
+  ].filter((a) => a.n > 0);
 
   return (
-    <div className="space-y-8">
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-        {stats.map((s) => (
+    <div className="space-y-6">
+      {attention.length > 0 ? (
+        <section className="flex flex-wrap gap-2" aria-label="Needs attention">
+          {attention.map((a) => (
+            <Link key={a.href} href={a.href} className="rounded-full bg-evol px-4 py-2 text-sm font-bold text-white"><span className="mr-1.5 rounded-full bg-white/25 px-2 py-0.5">{a.n}</span>{a.label} ›</Link>
+          ))}
+        </section>
+      ) : <p className="rounded-xl bg-green-50 p-3 text-sm font-medium text-green-900">All caught up. Nothing is waiting for review.</p>}
+
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[stats[1], stats[3], stats[0], stats[2]].map((s) => (
           <div key={s.label} className="card">
             <p className={`text-3xl font-bold ${s.hot ? "text-evol" : ""}`}>{s.value}</p>
             <p className="mt-1 text-xs text-muted">{s.label}</p>
@@ -56,23 +57,22 @@ export default async function AdminHome() {
         ))}
       </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-widest text-muted">Admin menu</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {menu.map((m) =>
-            m.live ? (
-              <Link key={m.title} href={m.href!} className="card transition hover:border-evol/40">
-                <p className="font-semibold">{m.title} <span className="text-evol">›</span></p>
-                <p className="mt-1 text-sm text-muted">{m.sub}</p>
-              </Link>
-            ) : (
-              <div key={m.title} className="card opacity-60">
-                <p className="font-semibold">{m.title} <span className="chip ml-1 bg-line text-muted">Next</span></p>
-                <p className="mt-1 text-sm text-muted">{m.sub}</p>
-              </div>
-            ),
-          )}
-        </div>
+      <section className="grid gap-4 md:grid-cols-2">
+        {SECTIONS.map((sec) => (
+          <div key={sec.key} className="card p-0">
+            <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 font-extrabold"><span aria-hidden>{sec.emoji}</span>{sec.label}</h2>
+            <ul className="divide-y divide-line">
+              {sec.items.map((i) => (
+                <li key={i.href}>
+                  <Link href={i.href} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-tint">
+                    <span><b className="block text-[15px]">{i.label}</b><span className="text-xs text-muted">{i.sub}</span></span>
+                    <span className="text-evol">›</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
     </div>
   );

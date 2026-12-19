@@ -281,3 +281,39 @@ export async function setTemplateCourse(formData: FormData) {
   revalidatePath("/admin", "layout");
   redirect(`/admin/templates${error ? `?error=${encodeURIComponent(error.message)}` : ""}`);
 }
+
+export async function createCoupons(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const usage = String(formData.get("usage"));
+  const maxUses = usage === "once" ? 1 : usage === "multi" ? Math.max(2, Number(formData.get("max_uses")) || 2) : null;
+  const { data, error } = await supabase.rpc("create_coupons", {
+    p_code: String(formData.get("code") ?? ""),
+    p_count: usage === "once" ? Math.max(1, Math.min(200, Number(formData.get("count")) || 1)) : 1,
+    p_kind: String(formData.get("kind")),
+    p_value: Number(formData.get("value")),
+    p_max_uses: maxUses,
+    p_batch: String(formData.get("batch_id") ?? "") || null,
+    p_expires: String(formData.get("expires_on") ?? "") || null,
+    p_note: String(formData.get("note") ?? ""),
+  });
+  revalidatePath("/admin/coupons");
+  if (error) redirect(`/admin/coupons?error=${encodeURIComponent(error.code === "23505" ? "That code already exists." : error.message)}`);
+  redirect(`/admin/coupons?made=${encodeURIComponent((data as string[]).join(","))}`);
+}
+
+export async function toggleCoupon(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  await supabase.from("coupons").update({ is_active: String(formData.get("active")) === "1" }).eq("id", String(formData.get("id")));
+  revalidatePath("/admin/coupons");
+  redirect("/admin/coupons");
+}
+
+export async function deleteCoupon(formData: FormData) {
+  await requireAdmin();
+  const supabase = await createClient();
+  const { error } = await supabase.from("coupons").delete().eq("id", String(formData.get("id")));
+  revalidatePath("/admin/coupons");
+  redirect(`/admin/coupons${error ? `?error=${encodeURIComponent("This coupon has been used, so it can’t be deleted. Turn it off instead.")}` : ""}`);
+}
